@@ -18,7 +18,7 @@ public interface InternLeaveService {
     /**
      * 教师获取待审核请假
      */
-    Page<InternLeave> getPendingLeaves(Integer page, Integer size);
+    Page<com.xmy.studentwork.entity.vo.InternLeaveVO> getPendingLeaves(Integer page, Integer size);
 
     /**
      * 审核请假申请

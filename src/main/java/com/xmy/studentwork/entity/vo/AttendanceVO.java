@@ -8,4 +8,5 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class AttendanceVO extends InternAttendance {
     private String studentName;
+    private String companyName;
 }

@@ -101,13 +101,29 @@ public class AttendanceServiceImpl implements AttendanceService {
         java.util.Map<Long, com.xmy.studentwork.entity.User> userMap = userMapper.selectBatchIds(allStudentIds).stream()
                 .collect(java.util.stream.Collectors.toMap(com.xmy.studentwork.entity.User::getId, u -> u));
 
+        // 3.1 查公司名称
+        java.util.List<Long> allApplyIds = attendancePage.getRecords().stream()
+                .map(InternAttendance::getInternApplyId).distinct().toList();
+        java.util.Map<Long, com.xmy.studentwork.entity.InternApply> applyMap = new java.util.HashMap<>();
+        if (!allApplyIds.isEmpty()) {
+            applyMap = internApplyMapper.selectBatchIds(allApplyIds).stream()
+                    .collect(java.util.stream.Collectors.toMap(com.xmy.studentwork.entity.InternApply::getId, a -> a));
+        }
+        final java.util.Map<Long, com.xmy.studentwork.entity.InternApply> finalApplyMap = applyMap;
+
         java.util.List<com.xmy.studentwork.entity.vo.AttendanceVO> voList = attendancePage.getRecords().stream()
                 .map(record -> {
                     com.xmy.studentwork.entity.vo.AttendanceVO vo = cn.hutool.core.bean.BeanUtil.copyProperties(record,
                             com.xmy.studentwork.entity.vo.AttendanceVO.class);
+                    // Set student Name
                     com.xmy.studentwork.entity.User user = userMap.get(record.getStudentId());
                     if (user != null) {
                         vo.setStudentName(user.getRealName());
+                    }
+                    // Set Company Name
+                    com.xmy.studentwork.entity.InternApply apply = finalApplyMap.get(record.getInternApplyId());
+                    if (apply != null) {
+                        vo.setCompanyName(apply.getCompanyName());
                     }
                     return vo;
                 }).toList();

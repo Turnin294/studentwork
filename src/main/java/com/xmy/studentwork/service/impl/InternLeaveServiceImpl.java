@@ -59,11 +59,39 @@ public class InternLeaveServiceImpl implements InternLeaveService {
                 .orderByDesc(InternLeave::getCreateTime));
     }
 
+    private final com.xmy.studentwork.mapper.UserMapper userMapper;
+
     @Override
-    public Page<InternLeave> getPendingLeaves(Integer page, Integer size) {
-        return internLeaveMapper.selectPage(new Page<>(page, size), new LambdaQueryWrapper<InternLeave>()
-                .eq(InternLeave::getStatus, 0) // Pending
-                .orderByDesc(InternLeave::getCreateTime));
+    public Page<com.xmy.studentwork.entity.vo.InternLeaveVO> getPendingLeaves(Integer page, Integer size) {
+        Page<InternLeave> leavePage = internLeaveMapper.selectPage(new Page<>(page, size),
+                new LambdaQueryWrapper<InternLeave>()
+                        .eq(InternLeave::getStatus, 0) // Pending
+                        .orderByDesc(InternLeave::getCreateTime));
+
+        if (leavePage.getRecords().isEmpty()) {
+            return new Page<>(page, size);
+        }
+
+        java.util.List<Long> studentIds = leavePage.getRecords().stream()
+                .map(InternLeave::getStudentId).distinct().toList();
+        java.util.Map<Long, com.xmy.studentwork.entity.User> userMap = userMapper.selectBatchIds(studentIds).stream()
+                .collect(java.util.stream.Collectors.toMap(com.xmy.studentwork.entity.User::getId, u -> u));
+
+        java.util.List<com.xmy.studentwork.entity.vo.InternLeaveVO> voList = leavePage.getRecords().stream()
+                .map(record -> {
+                    com.xmy.studentwork.entity.vo.InternLeaveVO vo = cn.hutool.core.bean.BeanUtil.copyProperties(record,
+                            com.xmy.studentwork.entity.vo.InternLeaveVO.class);
+                    com.xmy.studentwork.entity.User user = userMap.get(record.getStudentId());
+                    if (user != null) {
+                        vo.setStudentName(user.getRealName());
+                    }
+                    return vo;
+                }).toList();
+
+        Page<com.xmy.studentwork.entity.vo.InternLeaveVO> resultPage = new Page<>();
+        cn.hutool.core.bean.BeanUtil.copyProperties(leavePage, resultPage);
+        resultPage.setRecords(voList);
+        return resultPage;
     }
 
     @Override

@@ -46,7 +46,7 @@ public class InternLeaveController {
     @Operation(summary = "教师查看待审核请假")
     @GetMapping("/teacher/pending")
     @PreAuthorize("hasRole('TEACHER')")
-    public Result<Page<InternLeave>> listPending(
+    public Result<Page<com.xmy.studentwork.entity.vo.InternLeaveVO>> listPending(
             @RequestParam(defaultValue = "1", name = "page") Integer page,
             @RequestParam(defaultValue = "10", name = "size") Integer size) {
         return Result.success(internLeaveService.getPendingLeaves(page, size));
