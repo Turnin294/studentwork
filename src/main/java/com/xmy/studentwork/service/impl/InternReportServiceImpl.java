@@ -1,0 +1,132 @@
+package com.xmy.studentwork.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.xmy.studentwork.entity.InternApply;
+import com.xmy.studentwork.entity.InternReport;
+import com.xmy.studentwork.entity.User;
+import com.xmy.studentwork.entity.dto.InternReportDTO;
+import com.xmy.studentwork.entity.vo.InternReportVO;
+import com.xmy.studentwork.mapper.InternApplyMapper;
+import com.xmy.studentwork.mapper.InternReportMapper;
+import com.xmy.studentwork.mapper.UserMapper;
+import com.xmy.studentwork.service.InternReportService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class InternReportServiceImpl implements InternReportService {
+
+    private final InternReportMapper internReportMapper;
+    private final InternApplyMapper internApplyMapper;
+    private final UserMapper userMapper;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void submitReport(Long userId, InternReportDTO dto) {
+        // 1. 校验实习申请状态
+        InternApply apply = internApplyMapper.selectById(dto.getApplyId());
+        if (apply == null) {
+            throw new IllegalArgumentException("实习申请不存在");
+        }
+        if (!apply.getStudentId().equals(userId)) {
+            throw new IllegalArgumentException("只能提交自己的实习周报");
+        }
+        // status: 1(通过), 3(实习中) 可写周报
+        if (apply.getStatus() != 1 && apply.getStatus() != 3) {
+            throw new IllegalArgumentException("当前实习状态不可提交周报");
+        }
+
+        // 2. 保存周报
+        InternReport report = BeanUtil.copyProperties(dto, InternReport.class);
+        report.setStudentId(userId);
+
+        internReportMapper.insert(report);
+
+        // 可选：如果这是第一份周报，自动把实习申请状态改为 3(实习中)
+        if (apply.getStatus() == 1) {
+            apply.setStatus(3);
+            internApplyMapper.updateById(apply);
+        }
+    }
+
+    @Override
+    public List<InternReport> getMyReports(Long userId) {
+        return internReportMapper.selectList(new LambdaQueryWrapper<InternReport>()
+                .eq(InternReport::getStudentId, userId)
+                .orderByDesc(InternReport::getCreateTime));
+    }
+
+    @Override
+    public List<InternReportVO> getTeacherReports() {
+        // 1. 查所有周报
+        List<InternReport> list = internReportMapper.selectList(new LambdaQueryWrapper<InternReport>()
+                .orderByDesc(InternReport::getCreateTime));
+
+        if (list.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        // 2. 收集 Student ID
+        List<Long> studentIds = list.stream().map(InternReport::getStudentId).distinct().toList();
+
+        // 3. 查 User Info
+        Map<Long, User> userMap = userMapper.selectBatchIds(studentIds).stream()
+                .collect(Collectors.toMap(User::getId, u -> u));
+
+        // 4. 组装 VO
+        return list.stream().map(report -> {
+            InternReportVO vo = BeanUtil.copyProperties(report, InternReportVO.class);
+            User user = userMap.get(report.getStudentId());
+            if (user != null) {
+                vo.setStudentName(user.getRealName());
+            }
+            return vo;
+        }).toList();
+    }
+
+    @Override
+    public InternReport getReportDetail(Long userId, Long id) {
+        InternReport report = internReportMapper.selectById(id);
+        if (report == null) {
+            throw new IllegalArgumentException("周报不存在");
+        }
+        if (!report.getStudentId().equals(userId)) {
+            throw new IllegalArgumentException("无权查看他人周报");
+        }
+        return report;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateReport(Long userId, Long id, InternReportDTO dto) {
+        InternReport report = internReportMapper.selectById(id);
+        if (report == null) {
+            throw new IllegalArgumentException("周报不存在");
+        }
+        if (!report.getStudentId().equals(userId)) {
+            throw new IllegalArgumentException("无权操作他人周报");
+        }
+        BeanUtil.copyProperties(dto, report);
+        internReportMapper.updateById(report);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeReport(Long userId, Long id) {
+        InternReport report = internReportMapper.selectById(id);
+        if (report == null) {
+            throw new IllegalArgumentException("周报不存在");
+        }
+        if (!report.getStudentId().equals(userId)) {
+            throw new IllegalArgumentException("无权操作他人周报");
+        }
+        internReportMapper.deleteById(id);
+    }
+}

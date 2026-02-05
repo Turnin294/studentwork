@@ -1,0 +1,132 @@
+package com.xmy.studentwork.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.xmy.studentwork.entity.InternAgreement;
+import com.xmy.studentwork.entity.InternApply;
+import com.xmy.studentwork.entity.User;
+import com.xmy.studentwork.mapper.InternAgreementMapper;
+import com.xmy.studentwork.mapper.InternApplyMapper;
+import com.xmy.studentwork.mapper.UserMapper;
+import com.xmy.studentwork.service.InternAgreementService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class InternAgreementServiceImpl implements InternAgreementService {
+
+    private final InternAgreementMapper agreementMapper;
+    private final InternApplyMapper applyMapper;
+    private final UserMapper userMapper;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void submit(Long userId, String fileUrl) {
+        // 1. 检查是否有进行中的实习
+        InternApply apply = applyMapper.selectOne(new LambdaQueryWrapper<InternApply>()
+                .eq(InternApply::getStudentId, userId)
+                .eq(InternApply::getStatus, 3)); // 实习中
+
+        if (apply == null) {
+            throw new IllegalArgumentException("您当前没有进行中的实习，无法提交三方协议");
+        }
+
+        // 2. 检查是否已经提交过 (防止重复提交)
+        Long count = agreementMapper.selectCount(new LambdaQueryWrapper<InternAgreement>()
+                .eq(InternAgreement::getStudentId, userId)
+                .in(InternAgreement::getStatus, 0, 1, 2)); // 待确认/待审核/通过
+        if (count > 0) {
+            throw new IllegalArgumentException("您已提交过三方协议，请勿重复提交");
+        }
+
+        // 3. 创建记录
+        InternAgreement agreement = new InternAgreement();
+        agreement.setApplyId(apply.getId());
+        agreement.setStudentId(userId);
+        agreement.setCompanyName(apply.getCompanyName());
+        agreement.setFileUrl(fileUrl);
+        agreement.setStatus(0); // 待企业确认
+
+        agreementMapper.insert(agreement);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void confirm(Long userId, Long id) {
+        InternAgreement agreement = agreementMapper.selectById(id);
+        if (agreement == null) {
+            throw new IllegalArgumentException("协议不存在");
+        }
+
+        // 校验企业权限: 必须是该企业员工
+        // 这里需要 user.realName == agreement.companyName
+        User user = userMapper.selectById(userId);
+        if (user == null || !agreement.getCompanyName().equals(user.getRealName())) {
+            throw new IllegalArgumentException("无权操作该协议");
+        }
+
+        if (agreement.getStatus() != 0) {
+            throw new IllegalArgumentException("当前状态不可操作");
+        }
+
+        agreement.setStatus(1); // 待学校审核
+        agreementMapper.updateById(agreement);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void audit(Long id, Integer status, String remark) {
+        InternAgreement agreement = agreementMapper.selectById(id);
+        if (agreement == null) {
+            throw new IllegalArgumentException("协议不存在");
+        }
+
+        // 仅处理状态 1 (待学校审核)
+        if (agreement.getStatus() != 1) {
+            throw new IllegalArgumentException("当前状态不可审核(需企业先确认)");
+        }
+
+        agreement.setStatus(status);
+        agreement.setRemark(remark);
+        agreementMapper.updateById(agreement);
+    }
+
+    @Override
+    public List<InternAgreement> list(Long userId, String role) {
+        System.out.println("============= DEBUG AGREEMENT LIST START =============");
+        System.out.println("UserId: " + userId + ", Role: " + role);
+
+        LambdaQueryWrapper<InternAgreement> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByDesc(InternAgreement::getCreateTime);
+
+        if ("ROLE_STUDENT".equals(role)) {
+            wrapper.eq(InternAgreement::getStudentId, userId);
+        } else if ("ROLE_COMPANY".equals(role)) {
+            User user = userMapper.selectById(userId);
+            System.out.println("Company User: " + (user == null ? "NULL" : user));
+            if (user != null) {
+                String companyName = user.getRealName();
+                System.out.println("Filter CompanyName: '" + companyName + "'");
+                // 查公司名下的所有协议
+                wrapper.eq(InternAgreement::getCompanyName, companyName);
+            }
+        } else if ("ROLE_TEACHER".equals(role)) {
+            // 老师看所有
+        }
+
+        List<InternAgreement> list = agreementMapper.selectList(wrapper);
+        System.out.println("Result Count: " + list.size());
+        if ("ROLE_COMPANY".equals(role) && list.isEmpty()) {
+            // Hardcore Debug: try to find what IS in the DB to match
+            List<InternAgreement> all = agreementMapper.selectList(null);
+            System.out.println("--- DUMP ALL AGREEMENTS (First 5) ---");
+            all.stream().limit(5)
+                    .forEach(a -> System.out.println("ID: " + a.getId() + ", Company: '" + a.getCompanyName() + "'"));
+        }
+        System.out.println("============= DEBUG AGREEMENT LIST END ===============");
+        return list;
+    }
+}

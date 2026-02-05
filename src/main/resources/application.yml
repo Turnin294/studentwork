@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: studentwork
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # TODO: 修改数据库连接信息
+    url: jdbc:mysql://localhost:3306/studentwork?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: Ww2225747913.
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 开发环境打印 SQL
+  global-config:
+    db-config:
+      logic-delete-field: deleted # 逻辑删除
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    org.springframework.security: WARN # 屏蔽 Security 刷屏日志
+    org.apache.catalina.core: WARN
+    com.xmy.studentwork.config.JwtAuthenticationFilter: WARN # 屏蔽 JWT 过滤器日志
+    com.xmy.studentwork.mapper: DEBUG # 保持 SQL 打印 (配合 mybatis-plus.configuration.log-impl)
+  pattern:
+    console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx"
