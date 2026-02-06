@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.xmy.studentwork.entity.dto.AuditDTO;
 import java.util.List;
 
 @Service
@@ -109,6 +110,16 @@ public class InternAgreementServiceImpl implements InternAgreementService {
     }
 
     @Override
+    public void audit(AuditDTO dto) {
+        // AuditDTO usually has id and status. Remark is optional?
+        // Assuming AuditDTO doesn't have remark, or checking if AuditDTO has remark
+        // field.
+        // Wait, AuditDTO defined in Step 2313 only has id and status.
+        // So remark is null.
+        audit(dto.getId(), dto.getStatus(), null);
+    }
+
+    @Override
     public List<InternAgreement> list(Long userId, String role) {
         System.out.println("============= DEBUG AGREEMENT LIST START =============");
         System.out.println("UserId: " + userId + ", Role: " + role);
@@ -132,15 +143,19 @@ public class InternAgreementServiceImpl implements InternAgreementService {
         }
 
         List<InternAgreement> list = agreementMapper.selectList(wrapper);
-        System.out.println("Result Count: " + list.size());
-        if ("ROLE_COMPANY".equals(role) && list.isEmpty()) {
-            // Hardcore Debug: try to find what IS in the DB to match
-            List<InternAgreement> all = agreementMapper.selectList(null);
-            System.out.println("--- DUMP ALL AGREEMENTS (First 5) ---");
-            all.stream().limit(5)
-                    .forEach(a -> System.out.println("ID: " + a.getId() + ", Company: '" + a.getCompanyName() + "'"));
+
+        // 填充学生姓名
+        if (!list.isEmpty()) {
+            List<Long> studentIds = list.stream().map(InternAgreement::getStudentId).distinct().toList();
+            if (!studentIds.isEmpty()) {
+                List<User> students = userMapper.selectBatchIds(studentIds);
+                java.util.Map<Long, String> nameMap = students.stream()
+                        .collect(java.util.stream.Collectors.toMap(User::getId, User::getRealName));
+                list.forEach(item -> item.setStudentName(nameMap.get(item.getStudentId())));
+            }
         }
-        System.out.println("============= DEBUG AGREEMENT LIST END ===============");
+
+        System.out.println("Result Count: " + list.size());
         return list;
     }
 }

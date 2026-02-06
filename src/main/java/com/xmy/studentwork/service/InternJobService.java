@@ -29,7 +29,15 @@ public interface InternJobService {
     /**
      * 更新状态
      */
+    /**
+     * 更新状态
+     */
     void updateStatus(Long id, Integer status);
+
+    /**
+     * 审核岗位
+     */
+    void auditJob(com.xmy.studentwork.entity.dto.AuditDTO dto);
 
     /**
      * 分页查询岗位 (教师/学生通用)

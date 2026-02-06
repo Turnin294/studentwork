@@ -28,4 +28,9 @@ public interface InternReportService {
     void updateReport(Long userId, Long id, InternReportDTO dto);
 
     void removeReport(Long userId, Long id);
+
+    /**
+     * 教师端：导出学生周报
+     */
+    void exportTeacherReportList(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
 }

@@ -48,4 +48,11 @@ public class AttendanceController {
             @RequestParam(required = false, value = "studentName") String studentName) {
         return Result.success(attendanceService.getTeacherAttendanceList(page, size, studentName));
     }
+
+    @Operation(summary = "导出考勤记录")
+    @GetMapping("/teacher/export")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('TEACHER')")
+    public void exportTeacher(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        attendanceService.exportTeacherAttendanceList(response);
+    }
 }

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.xmy.studentwork.entity.InternJob;
 import com.xmy.studentwork.entity.dto.InternJobDTO;
+import com.xmy.studentwork.entity.dto.AuditDTO;
 import com.xmy.studentwork.mapper.InternJobMapper;
 import com.xmy.studentwork.service.InternJobService;
 import lombok.RequiredArgsConstructor;
@@ -108,5 +109,10 @@ public class InternJobServiceImpl implements InternJobService {
     @Override
     public InternJob getJobDetail(Long id) {
         return internJobMapper.selectById(id);
+    }
+
+    @Override
+    public void auditJob(AuditDTO dto) {
+        updateStatus(dto.getId(), dto.getStatus());
     }
 }

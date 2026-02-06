@@ -44,5 +44,13 @@ public interface UserService {
     /**
      * 获取用户信息
      */
+    /**
+     * 获取用户信息
+     */
     User getUserById(Long id);
+
+    /**
+     * 更新用户状态
+     */
+    void updateUserStatus(com.xmy.studentwork.entity.dto.AdminUserStatusDTO dto);
 }

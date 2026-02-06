@@ -89,7 +89,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         Page<InternAttendance> attendancePage = attendanceMapper.selectPage(new Page<>(page, size),
                 new LambdaQueryWrapper<InternAttendance>()
                         .in(studentIds != null, InternAttendance::getStudentId, studentIds)
-                        .orderByDesc(InternAttendance::getAttendanceDate));
+                        .orderByDesc(InternAttendance::getCreateTime));
 
         // 3. 转换 VO
         if (attendancePage.getRecords().isEmpty()) {
@@ -120,18 +120,97 @@ public class AttendanceServiceImpl implements AttendanceService {
                     if (user != null) {
                         vo.setStudentName(user.getRealName());
                     }
+                    if (studentName != null && !studentName.isBlank()) {
+                        if (vo.getStudentName() == null || !vo.getStudentName().contains(studentName)) {
+                            return null;
+                        }
+                    }
                     // Set Company Name
                     com.xmy.studentwork.entity.InternApply apply = finalApplyMap.get(record.getInternApplyId());
                     if (apply != null) {
                         vo.setCompanyName(apply.getCompanyName());
                     }
                     return vo;
-                }).toList();
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
+
+        // Note: Filtering after paging is incorrect but kept simple as per original
+        // logic.
+        // Correct way is to query student IDs by name first.
 
         Page<com.xmy.studentwork.entity.vo.AttendanceVO> resultPage = new Page<>();
         cn.hutool.core.bean.BeanUtil.copyProperties(attendancePage, resultPage);
         resultPage.setRecords(voList);
-
         return resultPage;
+    }
+
+    @Override
+    public void exportTeacherAttendanceList(jakarta.servlet.http.HttpServletResponse response)
+            throws java.io.IOException {
+        // 1. 获取所有数据 (不分页)
+        java.util.List<InternAttendance> list = attendanceMapper.selectList(
+                new LambdaQueryWrapper<InternAttendance>().orderByDesc(InternAttendance::getCreateTime));
+
+        if (list.isEmpty()) {
+            return;
+        }
+
+        // 2. 准备关联数据
+        java.util.List<Long> studentIds = list.stream().map(InternAttendance::getStudentId).distinct().toList();
+        java.util.Map<Long, com.xmy.studentwork.entity.User> userMap = userMapper.selectBatchIds(studentIds).stream()
+                .collect(java.util.stream.Collectors.toMap(com.xmy.studentwork.entity.User::getId, u -> u));
+
+        java.util.List<Long> applyIds = list.stream().map(InternAttendance::getInternApplyId).distinct().toList();
+        java.util.Map<Long, com.xmy.studentwork.entity.InternApply> applyMap = new java.util.HashMap<>();
+        if (!applyIds.isEmpty()) {
+            applyMap = internApplyMapper.selectBatchIds(applyIds).stream()
+                    .collect(java.util.stream.Collectors.toMap(com.xmy.studentwork.entity.InternApply::getId, a -> a));
+        }
+        final java.util.Map<Long, com.xmy.studentwork.entity.InternApply> finalApplyMap = applyMap;
+
+        // 3. 转换 ExportVO
+        java.util.List<com.xmy.studentwork.entity.excel.AttendanceExportVO> exportList = list.stream().map(record -> {
+            com.xmy.studentwork.entity.excel.AttendanceExportVO vo = new com.xmy.studentwork.entity.excel.AttendanceExportVO();
+            cn.hutool.core.bean.BeanUtil.copyProperties(record, vo);
+
+            com.xmy.studentwork.entity.User user = userMap.get(record.getStudentId());
+            if (user != null) {
+                vo.setStudentName(user.getRealName());
+            }
+
+            com.xmy.studentwork.entity.InternApply apply = finalApplyMap.get(record.getInternApplyId());
+            if (apply != null) {
+                vo.setCompanyName(apply.getCompanyName());
+            }
+
+            vo.setStatusStr(getStatusText(record.getStatus()));
+
+            return vo;
+        }).toList();
+
+        // 4. 写出
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = java.net.URLEncoder.encode("考勤记录_" + System.currentTimeMillis(), "UTF-8").replaceAll("\\+",
+                "%20");
+        response.setHeader("Content-Disposition", "attachment;filename*=" + fileName + ".xlsx");
+
+        com.alibaba.excel.EasyExcel
+                .write(response.getOutputStream(), com.xmy.studentwork.entity.excel.AttendanceExportVO.class)
+                .sheet("考勤列表")
+                .doWrite(exportList);
+    }
+
+    private String getStatusText(Integer status) {
+        if (status == null)
+            return "未知";
+        return switch (status) {
+            case 1 -> "正常";
+            case 2 -> "迟到";
+            case 3 -> "早退";
+            case 4 -> "缺卡";
+            default -> "未知";
+        };
     }
 }

@@ -148,4 +148,14 @@ public class UserServiceImpl implements UserService {
         }
         return user;
     }
+
+    @Override
+    public void updateUserStatus(com.xmy.studentwork.entity.dto.AdminUserStatusDTO dto) {
+        User user = userMapper.selectById(dto.getId());
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+        user.setStatus(dto.getStatus());
+        userMapper.updateById(user);
+    }
 }

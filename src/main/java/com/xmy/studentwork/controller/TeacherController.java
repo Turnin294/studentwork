@@ -6,8 +6,13 @@ import com.xmy.studentwork.entity.vo.InternApplyVO;
 import com.xmy.studentwork.service.InternApplyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.xmy.studentwork.common.annotation.Log;
+import com.xmy.studentwork.common.enums.BusinessType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.xmy.studentwork.common.util.JwtUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +24,7 @@ import java.util.List;
 public class TeacherController {
 
     private final InternApplyService internApplyService;
+    private final JwtUtils jwtUtils;
 
     @Operation(summary = "申请列表")
     @GetMapping("/list")
@@ -33,6 +39,12 @@ public class TeacherController {
         return Result.success(internApplyService.getTeacherDashboardStats());
     }
 
+    @Operation(summary = "仪表盘图表")
+    @GetMapping("/dashboard/charts")
+    public Result<com.xmy.studentwork.entity.vo.DashboardChartsVO> dashboardCharts() {
+        return Result.success(internApplyService.getTeacherDashboardCharts());
+    }
+
     @Operation(summary = "导出申请(Excel)")
     @GetMapping("/export")
     public void export(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
@@ -43,6 +55,16 @@ public class TeacherController {
     @PostMapping("/audit")
     public Result<String> audit(@RequestBody @Valid AuditDTO dto) {
         internApplyService.auditApply(dto.getId(), dto.getStatus());
+        return Result.success();
+    }
+
+    @Operation(summary = "审批实习申请")
+    @PostMapping("/audit/apply")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Log(title = "审批实习申请", businessType = BusinessType.AUDIT)
+    public Result<String> auditApply(@RequestBody @Valid AuditDTO dto, HttpServletRequest request) {
+        Long userId = jwtUtils.getUserId(request.getHeader("Authorization").substring(7));
+        internApplyService.auditApply(userId, dto);
         return Result.success();
     }
 

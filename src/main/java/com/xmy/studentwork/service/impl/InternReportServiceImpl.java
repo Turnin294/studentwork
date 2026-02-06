@@ -129,4 +129,59 @@ public class InternReportServiceImpl implements InternReportService {
         }
         internReportMapper.deleteById(id);
     }
+
+    @Override
+    public void exportTeacherReportList(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        // 1. 查所有周报
+        List<InternReport> list = internReportMapper.selectList(new LambdaQueryWrapper<InternReport>()
+                .orderByDesc(InternReport::getCreateTime));
+
+        if (list.isEmpty()) {
+            return;
+        }
+
+        // 2. 准备关联数据
+        List<Long> studentIds = list.stream().map(InternReport::getStudentId).distinct().toList();
+        Map<Long, User> userMap = userMapper.selectBatchIds(studentIds).stream()
+                .collect(Collectors.toMap(User::getId, u -> u));
+
+        List<Long> applyIds = list.stream().map(InternReport::getApplyId).distinct().toList();
+        Map<Long, InternApply> applyMap = new java.util.HashMap<>();
+        if (!applyIds.isEmpty()) {
+            applyMap = internApplyMapper.selectBatchIds(applyIds).stream()
+                    .collect(Collectors.toMap(InternApply::getId, a -> a));
+        }
+        final Map<Long, InternApply> finalApplyMap = applyMap;
+
+        // 3. 转换 ExportVO
+        List<com.xmy.studentwork.entity.excel.ReportExportVO> exportList = list.stream().map(report -> {
+            com.xmy.studentwork.entity.excel.ReportExportVO vo = new com.xmy.studentwork.entity.excel.ReportExportVO();
+            BeanUtil.copyProperties(report, vo);
+
+            User user = userMap.get(report.getStudentId());
+            if (user != null) {
+                vo.setStudentName(user.getRealName());
+                vo.setStudentNo(user.getUsername());
+            }
+
+            InternApply apply = finalApplyMap.get(report.getApplyId());
+            if (apply != null) {
+                vo.setCompanyName(apply.getCompanyName());
+            }
+
+            return vo;
+        }).toList();
+
+        // 4. 写出
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = java.net.URLEncoder.encode("周报记录_" + System.currentTimeMillis(), "UTF-8").replaceAll("\\+",
+                "%20");
+        response.setHeader("Content-Disposition", "attachment;filename*=" + fileName + ".xlsx");
+
+        com.alibaba.excel.EasyExcel
+                .write(response.getOutputStream(), com.xmy.studentwork.entity.excel.ReportExportVO.class)
+                .sheet("周报列表")
+                .doWrite(exportList);
+    }
 }

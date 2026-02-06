@@ -30,4 +30,12 @@ public class CompanyController {
         internApplyService.evaluateByCompany(dto);
         return Result.success();
     }
+
+    @Operation(summary = "企业端仪表盘图表")
+    @GetMapping("/dashboard/charts")
+    @PreAuthorize("hasRole('COMPANY')")
+    public Result<com.xmy.studentwork.entity.vo.DashboardChartsVO> dashboardCharts(HttpServletRequest request) {
+        Long userId = jwtUtils.getUserId(request.getHeader("Authorization").substring(7));
+        return Result.success(internApplyService.getCompanyDashboardCharts(userId));
+    }
 }

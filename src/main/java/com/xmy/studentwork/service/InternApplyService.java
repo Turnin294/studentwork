@@ -41,7 +41,15 @@ public interface InternApplyService {
      * @param id     申请ID
      * @param status 状态
      */
+    /**
+     * 教师端：审批
+     * 
+     * @param id     申请ID
+     * @param status 状态
+     */
     void auditApply(Long id, Integer status);
+
+    void auditApply(Long userId, com.xmy.studentwork.entity.dto.AuditDTO dto);
 
     /**
      * 教师端：评分
@@ -84,7 +92,19 @@ public interface InternApplyService {
     void submitJobApply(Long userId, com.xmy.studentwork.entity.dto.JobApplyDTO dto);
 
     /**
-     * 教师端：获取仪表盘数据
+     * 教师端：获取仪表盘统计数据 (数字)
      */
     com.xmy.studentwork.entity.vo.TeacherDashboardVO getTeacherDashboardStats();
+
+    /**
+     * 教师端：获取仪表盘图表数据
+     */
+    com.xmy.studentwork.entity.vo.DashboardChartsVO getTeacherDashboardCharts();
+
+    /**
+     * 企业端：获取仪表盘图表数据
+     * 
+     * @param userId 企业用户ID (用于匹配公司名)
+     */
+    com.xmy.studentwork.entity.vo.DashboardChartsVO getCompanyDashboardCharts(Long userId);
 }

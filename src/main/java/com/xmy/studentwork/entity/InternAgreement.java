@@ -18,6 +18,9 @@ public class InternAgreement {
     private String companyName;
     private String fileUrl;
 
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private String studentName;
+
     /**
      * 状态 0:待企业确认 1:待学校审核 2:通过 3:驳回
      */

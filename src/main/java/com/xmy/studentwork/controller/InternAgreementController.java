@@ -7,7 +7,11 @@ import com.xmy.studentwork.entity.dto.AgreementDTO;
 import com.xmy.studentwork.service.InternAgreementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.xmy.studentwork.common.annotation.Log;
+import com.xmy.studentwork.common.enums.BusinessType;
+import com.xmy.studentwork.entity.dto.AuditDTO;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -41,11 +45,12 @@ public class InternAgreementController {
         return Result.success();
     }
 
-    @Operation(summary = "审核协议 (教师)")
+    @Operation(summary = "教师审核")
     @PostMapping("/audit")
     @PreAuthorize("hasRole('TEACHER')")
-    public Result<String> audit(@RequestBody AgreementDTO dto) {
-        agreementService.audit(dto.getId(), dto.getStatus(), dto.getRemark());
+    @Log(title = "审核三方协议", businessType = BusinessType.AUDIT)
+    public Result<String> audit(@RequestBody @Valid AuditDTO dto) {
+        agreementService.audit(dto);
         return Result.success();
     }
 

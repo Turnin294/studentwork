@@ -11,6 +11,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import com.xmy.studentwork.common.annotation.Log;
+import com.xmy.studentwork.common.enums.BusinessType;
+import com.xmy.studentwork.entity.dto.AdminUserStatusDTO;
+
 @Tag(name = "管理端-用户管理")
 @RestController
 @RequestMapping("/admin/user")
@@ -28,8 +32,17 @@ public class AdminController {
         return Result.success(userService.getUserPage(page, size, keyword));
     }
 
+    @Operation(summary = "更新用户状态")
+    @PostMapping("/user/status")
+    @Log(title = "更新用户状态", businessType = BusinessType.UPDATE)
+    public Result<String> updateUserStatus(@RequestBody @Valid AdminUserStatusDTO dto) {
+        userService.updateUserStatus(dto);
+        return Result.success();
+    }
+
     @Operation(summary = "新增用户")
     @PostMapping("/add")
+    @Log(title = "新增用户", businessType = BusinessType.INSERT)
     public Result<String> add(@RequestBody @Valid UserDTO dto) {
         userService.addUser(dto);
         return Result.success();
@@ -37,6 +50,7 @@ public class AdminController {
 
     @Operation(summary = "修改用户")
     @PutMapping("/{id}")
+    @Log(title = "修改用户", businessType = BusinessType.UPDATE)
     public Result<String> update(@PathVariable("id") Long id, @RequestBody @Valid UserDTO dto) {
         userService.updateUser(id, dto);
         return Result.success();
@@ -44,6 +58,7 @@ public class AdminController {
 
     @Operation(summary = "删除用户")
     @DeleteMapping("/{id}")
+    @Log(title = "删除用户", businessType = BusinessType.DELETE)
     public Result<String> remove(@PathVariable("id") Long id) {
         userService.removeUser(id);
         return Result.success();
@@ -51,8 +66,21 @@ public class AdminController {
 
     @Operation(summary = "重置密码")
     @PostMapping("/reset-password/{id}")
+    @Log(title = "重置密码", businessType = BusinessType.UPDATE)
     public Result<String> resetPwd(@PathVariable("id") Long id) {
         userService.resetPassword(id);
         return Result.success("密码已重置为 123456");
+    }
+
+    private final com.xmy.studentwork.service.SysOperLogService sysOperLogService;
+
+    @Operation(summary = "操作日志列表")
+    @GetMapping("/log/page")
+    public Result<Page<com.xmy.studentwork.entity.SysOperLog>> logPage(
+            @RequestParam(value = "page", defaultValue = "1") Integer page,
+            @RequestParam(value = "size", defaultValue = "10") Integer size,
+            @RequestParam(value = "operName", required = false) String operName,
+            @RequestParam(value = "status", required = false) Integer status) {
+        return Result.success(sysOperLogService.getLogPage(page, size, operName, status));
     }
 }

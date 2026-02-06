@@ -25,4 +25,10 @@ public class TeacherReportController {
     public Result<List<InternReportVO>> list() {
         return Result.success(internReportService.getTeacherReports());
     }
+
+    @Operation(summary = "导出周报记录")
+    @GetMapping("/export")
+    public void export(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        internReportService.exportTeacherReportList(response);
+    }
 }

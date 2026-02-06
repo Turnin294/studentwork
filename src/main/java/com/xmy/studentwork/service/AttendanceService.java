@@ -25,4 +25,9 @@ public interface AttendanceService {
      */
     Page<com.xmy.studentwork.entity.vo.AttendanceVO> getTeacherAttendanceList(Integer page, Integer size,
             String studentName);
+
+    /**
+     * 教师端：导出学生考勤
+     */
+    void exportTeacherAttendanceList(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
 }

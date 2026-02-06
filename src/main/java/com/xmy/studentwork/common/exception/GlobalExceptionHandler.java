@@ -28,6 +28,25 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 资源未找到 (404)
+     */
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public Result<String> handleNoResourceFoundException(
+            org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        log.warn("资源不存在: {}", ex.getResourcePath());
+        return Result.fail(404, "资源不存在: " + ex.getResourcePath());
+    }
+
+    /**
+     * 业务参数异常 (400)
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Result<String> handleIllegalArgumentException(IllegalArgumentException ex) {
+        log.warn("业务参数异常: {}", ex.getMessage());
+        return Result.fail(400, ex.getMessage());
+    }
+
+    /**
      * 通用异常
      */
     @ExceptionHandler(Exception.class)

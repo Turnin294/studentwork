@@ -3,8 +3,11 @@ package com.xmy.studentwork.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xmy.studentwork.entity.InternApply;
+import com.xmy.studentwork.entity.InternAttendance;
 import com.xmy.studentwork.entity.User;
 import com.xmy.studentwork.entity.dto.InternApplyDTO;
+import com.xmy.studentwork.entity.dto.AuditDTO;
+import java.time.LocalDateTime;
 import com.xmy.studentwork.mapper.InternApplyMapper;
 import com.xmy.studentwork.mapper.InternJobMapper;
 import com.xmy.studentwork.mapper.UserMapper;
@@ -27,6 +30,7 @@ public class InternApplyServiceImpl implements InternApplyService {
     private final UserMapper userMapper;
     private final com.xmy.studentwork.mapper.InternJobMapper internJobMapper;
     private final MessageService messageService;
+    private final com.xmy.studentwork.mapper.InternAttendanceMapper internAttendanceMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -308,5 +312,132 @@ public class InternApplyServiceImpl implements InternApplyService {
                 .activeJobCount(activeJobs)
                 .totalApplyCount(total)
                 .build();
+    }
+
+    @Override
+    public com.xmy.studentwork.entity.vo.DashboardChartsVO getTeacherDashboardCharts() {
+        // Chart 1: 7日打卡趋势
+        java.time.LocalDate today = java.time.LocalDate.now();
+        List<String> dateX = new java.util.ArrayList<>();
+        List<Object> attendY = new java.util.ArrayList<>();
+
+        for (int i = 6; i >= 0; i--) {
+            java.time.LocalDate date = today.minusDays(i);
+            String dateStr = date.toString();
+            dateX.add(dateStr);
+            // Count distinct students who signed in on this date
+            Long count = internAttendanceMapper.selectCount(new LambdaQueryWrapper<InternAttendance>()
+                    .eq(InternAttendance::getAttendanceDate, date));
+            attendY.add(count);
+        }
+
+        com.xmy.studentwork.entity.vo.ChartVO trend = com.xmy.studentwork.entity.vo.ChartVO.builder()
+                .title("7日打卡趋势")
+                .xData(dateX)
+                .yData(attendY)
+                .build();
+
+        // Chart 2: 实习单位分布 (Top 10)
+        // Group by CompanyName from InternApply where status=3 (Interning)
+        // Note: MP doesn't support GROUP BY well in simple wrappers, doing memory
+        // grouping for simplicity (Data volume is small)
+        // Or using a custom mapper XML is better, but here we keep it simple.
+        List<InternApply> interningList = internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
+                .eq(InternApply::getStatus, 3)
+                .isNotNull(InternApply::getCompanyName));
+
+        Map<String, Long> companyCount = interningList.stream()
+                .collect(Collectors.groupingBy(InternApply::getCompanyName, Collectors.counting()));
+
+        // Sort by count desc, limit 10
+        List<String> companyX = new java.util.ArrayList<>();
+        List<Object> companyY = new java.util.ArrayList<>();
+
+        companyCount.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .limit(10)
+                .forEach(e -> {
+                    companyX.add(e.getKey());
+                    companyY.add(e.getValue());
+                });
+
+        com.xmy.studentwork.entity.vo.ChartVO dist = com.xmy.studentwork.entity.vo.ChartVO.builder()
+                .title("实习单位分布TOP10")
+                .xData(companyX)
+                .yData(companyY)
+                .build();
+
+        return com.xmy.studentwork.entity.vo.DashboardChartsVO.builder()
+                .trendChart(trend)
+                .distributionChart(dist)
+                .build();
+    }
+
+    @Override
+    public com.xmy.studentwork.entity.vo.DashboardChartsVO getCompanyDashboardCharts(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            return com.xmy.studentwork.entity.vo.DashboardChartsVO.builder().build();
+        }
+        String companyName = user.getRealName(); // 按照业务约定，直接用RealName匹配
+
+        // Chart 1: 7日收到简历趋势
+        java.time.LocalDate today = java.time.LocalDate.now();
+        List<String> dateX = new java.util.ArrayList<>();
+        List<Object> applyY = new java.util.ArrayList<>();
+
+        // 我们需要查 intern_apply 表，create_time 在某天，且 company_name = user.realName
+        for (int i = 6; i >= 0; i--) {
+            java.time.LocalDate date = today.minusDays(i);
+            dateX.add(date.toString());
+
+            LocalDateTime startOfDay = date.atStartOfDay();
+            LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
+
+            Long count = internApplyMapper.selectCount(new LambdaQueryWrapper<InternApply>()
+                    .eq(InternApply::getCompanyName, companyName)
+                    .ge(InternApply::getCreateTime, startOfDay)
+                    .lt(InternApply::getCreateTime, endOfDay));
+            applyY.add(count);
+        }
+
+        com.xmy.studentwork.entity.vo.ChartVO trend = com.xmy.studentwork.entity.vo.ChartVO.builder()
+                .title("7日简历接收趋势")
+                .xData(dateX)
+                .yData(applyY)
+                .build();
+
+        // Chart 2: 岗位热度 (我的岗位申请数分布)
+        List<InternApply> myJobApplies = internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
+                .eq(InternApply::getCompanyName, companyName));
+
+        Map<String, Long> jobCount = myJobApplies.stream()
+                .collect(Collectors.groupingBy(InternApply::getPositionName, Collectors.counting()));
+
+        List<String> jobX = new java.util.ArrayList<>();
+        List<Object> jobY = new java.util.ArrayList<>();
+
+        jobCount.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .forEach(e -> {
+                    jobX.add(e.getKey());
+                    jobY.add(e.getValue());
+                });
+
+        com.xmy.studentwork.entity.vo.ChartVO dist = com.xmy.studentwork.entity.vo.ChartVO.builder()
+                .title("岗位热度分布")
+                .xData(jobX)
+                .yData(jobY)
+                .build();
+
+        return com.xmy.studentwork.entity.vo.DashboardChartsVO.builder()
+                .trendChart(trend)
+                .distributionChart(dist)
+                .build();
+    }
+
+    @Override
+    public void auditApply(Long userId, AuditDTO dto) {
+        auditApply(dto.getId(), dto.getStatus());
     }
 }

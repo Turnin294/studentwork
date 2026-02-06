@@ -25,10 +25,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         }
 
         // 简单封装 user 为 SpringSecurity 需要的 UserDetails
-        // 这里暂时不处理复杂的 Authorities (权限)，后续在 Filter 中处理或者在这里查 Role
+        // 状态判定: status == 1 为启用
+        boolean enabled = user.getStatus() != null && user.getStatus() == 1;
+
         return new org.springframework.security.core.userdetails.User(
                 user.getUsername(),
                 user.getPassword(),
+                enabled,
+                true,
+                true,
+                true,
                 Collections.emptyList());
     }
 }
