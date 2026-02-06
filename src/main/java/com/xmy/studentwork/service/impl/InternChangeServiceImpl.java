@@ -69,6 +69,8 @@ public class InternChangeServiceImpl implements InternChangeService {
                 .orderByDesc(InternChange::getCreateTime));
     }
 
+    private final com.xmy.studentwork.service.MessageService messageService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void auditChange(Long changeId, Integer status, String auditReason) {
@@ -99,5 +101,13 @@ public class InternChangeServiceImpl implements InternChangeService {
                 internApplyMapper.updateById(apply);
             }
         }
+
+        // 发送通知
+        String title = "实习变更审核通知";
+        String content = "您的实习变更申请已被审核，结果：" + (status == 1 ? "通过" : "驳回");
+        if (auditReason != null && !auditReason.isBlank()) {
+            content += "，原因：" + auditReason;
+        }
+        messageService.send(change.getStudentId(), title, content);
     }
 }

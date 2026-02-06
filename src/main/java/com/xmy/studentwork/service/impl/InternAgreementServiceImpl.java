@@ -53,6 +53,8 @@ public class InternAgreementServiceImpl implements InternAgreementService {
         agreementMapper.insert(agreement);
     }
 
+    private final com.xmy.studentwork.service.MessageService messageService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void confirm(Long userId, Long id) {
@@ -74,6 +76,10 @@ public class InternAgreementServiceImpl implements InternAgreementService {
 
         agreement.setStatus(1); // 待学校审核
         agreementMapper.updateById(agreement);
+
+        // 通知学生
+        messageService.send(agreement.getStudentId(), "三方协议更新",
+                "您的三方协议已被企业 [" + agreement.getCompanyName() + "] 确认，请等待学校审核。");
     }
 
     @Override
@@ -92,6 +98,14 @@ public class InternAgreementServiceImpl implements InternAgreementService {
         agreement.setStatus(status);
         agreement.setRemark(remark);
         agreementMapper.updateById(agreement);
+
+        // 通知学生
+        String resultStr = status == 2 ? "通过" : "驳回";
+        String content = "您的三方协议学校审核已完成，结果：" + resultStr;
+        if (remark != null && !remark.isBlank()) {
+            content += "，备注：" + remark;
+        }
+        messageService.send(agreement.getStudentId(), "三方协议审核通知", content);
     }
 
     @Override

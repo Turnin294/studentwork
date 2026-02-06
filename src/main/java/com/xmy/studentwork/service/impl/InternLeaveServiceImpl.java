@@ -94,6 +94,8 @@ public class InternLeaveServiceImpl implements InternLeaveService {
         return resultPage;
     }
 
+    private final com.xmy.studentwork.service.MessageService messageService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void auditLeave(Long leaveId, Integer status, String auditReason) {
@@ -110,5 +112,13 @@ public class InternLeaveServiceImpl implements InternLeaveService {
         leave.setAuditTime(LocalDateTime.now());
 
         internLeaveMapper.updateById(leave);
+
+        // 发送通知
+        String title = "请假审批结果通知";
+        String content = "您的请假申请已被审核，结果：" + (status == 1 ? "通过" : "驳回");
+        if (auditReason != null && !auditReason.isBlank()) {
+            content += "，原因：" + auditReason;
+        }
+        messageService.send(leave.getStudentId(), title, content);
     }
 }
