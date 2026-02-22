@@ -20,6 +20,11 @@ public class EvaluateDTO {
     @Max(100)
     private Integer score;
 
+    @Schema(description = "实习总结分数 (0-100)")
+    @Min(0)
+    @Max(100)
+    private Integer summaryScore;
+
     @Schema(description = "评语")
     private String teacherComment;
 }

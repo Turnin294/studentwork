@@ -19,6 +19,7 @@ public class InternJobServiceImpl implements InternJobService {
 
     private final InternJobMapper internJobMapper;
     private final com.xmy.studentwork.mapper.UserMapper userMapper;
+    private final com.xmy.studentwork.mapper.RoleMapper roleMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -38,14 +39,11 @@ public class InternJobServiceImpl implements InternJobService {
     }
 
     private String getRoleCode(Long roleId) {
-        // 简单模拟，实际上这里应该联表查 sys_role，或者直接 trusting DTO
-        // 这里只是为了满足“自动填充企业名”的逻辑
-        // 如果要严谨，应该注入 RoleMapper 查，但为了简单，这里依赖 UserMapper 的 join 查询
-        // 或者直接不管角色，只要是企业端发布，就填充 RealName
-        // 实际上 UserMapper.selectById 返回的 User 没有 RoleCode 字段，需要关联。
-        // 鉴于之前没写 RoleMapper 查找 code 的逻辑，这里假设 DTO 必填。
-        // 如果 DTO 里的 CompanyName 是空的，才尝试填充。
-        return null; // 暂时跳过复杂判定，相信 DTO
+        if (roleId == null) {
+            return null;
+        }
+        com.xmy.studentwork.entity.Role role = roleMapper.selectById(roleId);
+        return role != null ? role.getCode() : null;
     }
 
     @Override
@@ -68,11 +66,20 @@ public class InternJobServiceImpl implements InternJobService {
     }
 
     @Override
-    public Page<InternJob> getAdminJobList(Integer page, Integer size, String name) {
+    public Page<InternJob> getAdminJobList(Integer page, Integer size, String name, Long userId) {
         Page<InternJob> pageInfo = new Page<>(page, size);
         LambdaQueryWrapper<InternJob> wrapper = new LambdaQueryWrapper<>();
+
+        com.xmy.studentwork.entity.User user = userMapper.selectById(userId);
+        if (user != null) {
+            String roleCode = getRoleCode(user.getRoleId());
+            if ("ROLE_COMPANY".equals(roleCode)) {
+                wrapper.eq(InternJob::getCompanyName, user.getRealName());
+            }
+        }
+
         if (StrUtil.isNotBlank(name)) {
-            wrapper.like(InternJob::getJobName, name).or().like(InternJob::getCompanyName, name);
+            wrapper.and(w -> w.like(InternJob::getJobName, name).or().like(InternJob::getCompanyName, name));
         }
         wrapper.orderByDesc(InternJob::getCreateTime);
         return internJobMapper.selectPage(pageInfo, wrapper);

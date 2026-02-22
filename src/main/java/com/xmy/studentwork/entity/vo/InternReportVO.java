@@ -12,4 +12,10 @@ public class InternReportVO extends InternReport {
 
     @Schema(description = "学生姓名")
     private String studentName;
+
+    @Schema(description = "实习单位")
+    private String companyName;
+
+    @Schema(description = "实习岗位")
+    private String positionName;
 }

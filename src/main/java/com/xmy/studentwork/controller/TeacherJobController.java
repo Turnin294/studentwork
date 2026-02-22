@@ -72,8 +72,10 @@ public class TeacherJobController {
     public Result<Page<InternJob>> page(
             @RequestParam(defaultValue = "1", name = "page") Integer page,
             @RequestParam(defaultValue = "10", name = "size") Integer size,
-            @RequestParam(required = false, name = "name") String name) {
-        return Result.success(internJobService.getAdminJobList(page, size, name));
+            @RequestParam(required = false, name = "name") String name,
+            HttpServletRequest request) {
+        Long userId = jwtUtils.getUserId(request.getHeader("Authorization").substring(7));
+        return Result.success(internJobService.getAdminJobList(page, size, name, userId));
     }
 
     @Operation(summary = "停止/开启招聘")

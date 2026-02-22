@@ -25,15 +25,18 @@ public interface InternApplyService {
 
     /**
      * 教师端：获取所有申请列表
+     * (企业端共用此接口，根据userId过滤)
      * 
+     * @param userId 当前用户ID
      * @return VO列表
      */
-    List<com.xmy.studentwork.entity.vo.InternApplyVO> getTeacherApplyList();
+    List<com.xmy.studentwork.entity.vo.InternApplyVO> getTeacherApplyList(Long userId);
 
     /**
      * 教师端：导出申请
      */
-    void exportTeacherApplyList(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
+    void exportTeacherApplyList(Long userId, jakarta.servlet.http.HttpServletResponse response)
+            throws java.io.IOException;
 
     /**
      * 教师端：审批

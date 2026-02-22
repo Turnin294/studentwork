@@ -80,12 +80,27 @@ public class InternReportServiceImpl implements InternReportService {
         Map<Long, User> userMap = userMapper.selectBatchIds(studentIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
 
+        // 3.5 收集 Apply ID 并查 Apply Info
+        List<Long> applyIds = list.stream().map(InternReport::getApplyId).filter(java.util.Objects::nonNull).distinct()
+                .toList();
+        Map<Long, InternApply> tempApplyMap = new java.util.HashMap<>();
+        if (!applyIds.isEmpty()) {
+            tempApplyMap = internApplyMapper.selectBatchIds(applyIds).stream()
+                    .collect(Collectors.toMap(InternApply::getId, a -> a));
+        }
+        final Map<Long, InternApply> applyMap = tempApplyMap;
+
         // 4. 组装 VO
         return list.stream().map(report -> {
             InternReportVO vo = BeanUtil.copyProperties(report, InternReportVO.class);
             User user = userMap.get(report.getStudentId());
             if (user != null) {
                 vo.setStudentName(user.getRealName());
+            }
+            InternApply apply = applyMap.get(report.getApplyId());
+            if (apply != null) {
+                vo.setCompanyName(apply.getCompanyName());
+                vo.setPositionName(apply.getPositionName());
             }
             return vo;
         }).toList();

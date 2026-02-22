@@ -31,6 +31,7 @@ public class InternApplyServiceImpl implements InternApplyService {
     private final com.xmy.studentwork.mapper.InternJobMapper internJobMapper;
     private final MessageService messageService;
     private final com.xmy.studentwork.mapper.InternAttendanceMapper internAttendanceMapper;
+    private final com.xmy.studentwork.mapper.RoleMapper roleMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -58,10 +59,24 @@ public class InternApplyServiceImpl implements InternApplyService {
     }
 
     @Override
-    public List<com.xmy.studentwork.entity.vo.InternApplyVO> getTeacherApplyList() {
-        // 1. 查所有申请
-        List<InternApply> list = internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
-                .orderByDesc(InternApply::getCreateTime));
+    public List<com.xmy.studentwork.entity.vo.InternApplyVO> getTeacherApplyList(Long userId) {
+        // 判断是否是企业用户
+        User currentUser = userMapper.selectById(userId);
+        boolean isCompany = false;
+        if (currentUser != null && currentUser.getRoleId() != null) {
+            com.xmy.studentwork.entity.Role role = roleMapper.selectById(currentUser.getRoleId());
+            isCompany = role != null && "ROLE_COMPANY".equals(role.getCode());
+        }
+        String companyName = isCompany ? currentUser.getRealName() : null;
+
+        // 1. 查申请
+        LambdaQueryWrapper<InternApply> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByDesc(InternApply::getCreateTime);
+        if (isCompany && cn.hutool.core.util.StrUtil.isNotBlank(companyName)) {
+            wrapper.eq(InternApply::getCompanyName, companyName);
+        }
+
+        List<InternApply> list = internApplyMapper.selectList(wrapper);
 
         if (list.isEmpty()) {
             return java.util.Collections.emptyList();
@@ -88,8 +103,9 @@ public class InternApplyServiceImpl implements InternApplyService {
     }
 
     @Override
-    public void exportTeacherApplyList(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
-        List<com.xmy.studentwork.entity.vo.InternApplyVO> voList = getTeacherApplyList();
+    public void exportTeacherApplyList(Long userId, jakarta.servlet.http.HttpServletResponse response)
+            throws java.io.IOException {
+        List<com.xmy.studentwork.entity.vo.InternApplyVO> voList = getTeacherApplyList(userId);
 
         List<com.xmy.studentwork.entity.excel.InternApplyExportVO> exportList = voList.stream().map(vo -> {
             com.xmy.studentwork.entity.excel.InternApplyExportVO export = new com.xmy.studentwork.entity.excel.InternApplyExportVO();
@@ -174,6 +190,7 @@ public class InternApplyServiceImpl implements InternApplyService {
         }
 
         apply.setScore(dto.getScore());
+        apply.setSummaryScore(dto.getSummaryScore());
         apply.setTeacherComment(dto.getTeacherComment());
         apply.setStatus(4); // 归档为已结束
 

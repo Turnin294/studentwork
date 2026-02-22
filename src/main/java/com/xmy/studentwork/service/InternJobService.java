@@ -24,7 +24,7 @@ public interface InternJobService {
     /**
      * 管理端列表
      */
-    Page<InternJob> getAdminJobList(Integer page, Integer size, String name);
+    Page<InternJob> getAdminJobList(Integer page, Integer size, String name, Long userId);
 
     /**
      * 更新状态

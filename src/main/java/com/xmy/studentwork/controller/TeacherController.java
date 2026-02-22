@@ -28,9 +28,10 @@ public class TeacherController {
 
     @Operation(summary = "申请列表")
     @GetMapping("/list")
-    public Result<List<InternApplyVO>> list() {
-        // 实际场景应校验角色是否为 Teacher
-        return Result.success(internApplyService.getTeacherApplyList());
+    public Result<List<InternApplyVO>> list(HttpServletRequest request) {
+        // 企业和学校教师共用此接口
+        Long userId = jwtUtils.getUserId(request.getHeader("Authorization").substring(7));
+        return Result.success(internApplyService.getTeacherApplyList(userId));
     }
 
     @Operation(summary = "仪表盘统计")
@@ -47,8 +48,10 @@ public class TeacherController {
 
     @Operation(summary = "导出申请(Excel)")
     @GetMapping("/export")
-    public void export(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
-        internApplyService.exportTeacherApplyList(response);
+    public void export(HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response)
+            throws java.io.IOException {
+        Long userId = jwtUtils.getUserId(request.getHeader("Authorization").substring(7));
+        internApplyService.exportTeacherApplyList(userId, response);
     }
 
     @Operation(summary = "审核申请")
