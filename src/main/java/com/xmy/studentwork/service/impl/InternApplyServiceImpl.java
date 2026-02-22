@@ -32,6 +32,7 @@ public class InternApplyServiceImpl implements InternApplyService {
     private final MessageService messageService;
     private final com.xmy.studentwork.mapper.InternAttendanceMapper internAttendanceMapper;
     private final com.xmy.studentwork.mapper.RoleMapper roleMapper;
+    private final com.xmy.studentwork.mapper.InternSummaryMapper internSummaryMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -187,6 +188,14 @@ public class InternApplyServiceImpl implements InternApplyService {
         // 或者 已经结束(4) 的也可以修改分数
         if (apply.getStatus() != 3 && apply.getStatus() != 4) {
             throw new IllegalArgumentException("当前状态不可评分");
+        }
+
+        // 校验是否已写实习总结
+        Long summaryCount = internSummaryMapper
+                .selectCount(new LambdaQueryWrapper<com.xmy.studentwork.entity.InternSummary>()
+                        .eq(com.xmy.studentwork.entity.InternSummary::getApplyId, dto.getId()));
+        if (summaryCount == null || summaryCount == 0) {
+            throw new IllegalArgumentException("该学生尚未提交实习总结，无法进行评分");
         }
 
         apply.setScore(dto.getScore());
