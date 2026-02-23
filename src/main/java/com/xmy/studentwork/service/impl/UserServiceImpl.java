@@ -113,13 +113,10 @@ public class UserServiceImpl implements UserService {
         }
         user.setRealName(dto.getRealName());
         user.setMobile(dto.getMobile());
-        // user.setAvatar(dto.getAvatar()); // 暂时没加User表Avatar字段，先忽略或建议加字段
-        // 既然要做完善，建议顺手加个Avatar字段？可以。
-        // 不过为了不改schema出错，暂时先不存db，或者如果你想加，我可以顺手加个avatar字段到schema。
-        // 按照"零破坏"原则，这里User实体没Avatar字段。
-        // 等等，用户之前的请求是要"修改头像"。我应该加个Avatar字段。
-        // 但我现在先不加，不然又要改 schema.sql。
-        // 行，先只更新 realName 和 mobile。
+        // 更新简历
+        if (dto.getResumeUrl() != null) {
+            user.setResumeUrl(dto.getResumeUrl());
+        }
 
         userMapper.updateById(user);
     }

@@ -39,4 +39,9 @@ public class User implements Serializable {
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
+
+    /**
+     * 简历附件URL
+     */
+    private String resumeUrl;
 }
