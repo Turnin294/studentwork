@@ -35,6 +35,73 @@
                 <el-form-item label="手机号码">
                   <el-input v-model="profileForm.mobile" />
                 </el-form-item>
+
+                <el-form-item label="我的简历" v-if="isStudent">
+                  <div style="display: flex; flex-direction: column; gap: 10px; width: 100%">
+                    <el-upload
+                      action="#"
+                      :http-request="handleUploadResume"
+                      :show-file-list="false"
+                      accept=".pdf,.doc,.docx"
+                    >
+                      <el-button type="default" :loading="uploadLoading">点击上传/更新简历</el-button>
+                      <template #tip>
+                        <div class="el-upload__tip">支持 PDF、Docx 格式</div>
+                      </template>
+                    </el-upload>
+                    <div v-if="profileForm.resumeUrl" style="font-size: 13px; color: #67c23a">
+                      <el-icon><DocumentChecked /></el-icon>
+                      当前已上传简历：
+                      <a :href="profileForm.resumeUrl" target="_blank" style="color: #409EFF; text-decoration: none;">查看/下载简历</a>
+                    </div>
+                  </div>
+                </el-form-item>
+
+                <el-form-item label="企业联系人" v-if="isCompany">
+                  <el-input v-model="profileForm.contactPerson" placeholder="请输入对接人姓名" />
+                </el-form-item>
+
+                <el-form-item label="统一信用代码" v-if="isCompany">
+                  <el-input v-model="profileForm.companyCode" placeholder="请输入营业执照上的统一社会信用代码" />
+                </el-form-item>
+
+                <el-form-item label="企业地址" v-if="isCompany">
+                  <el-input v-model="profileForm.companyAddress" placeholder="请输入企业详细地址" />
+                </el-form-item>
+
+                <el-form-item label="企业简介" v-if="isCompany">
+                  <el-input v-model="profileForm.companyDesc" type="textarea" :rows="4" placeholder="简要描述公司主营业务和规模" />
+                </el-form-item>
+
+                <el-form-item label="营业执照" v-if="isCompany">
+                  <div style="display: flex; flex-direction: column; gap: 10px; width: 100%">
+                    <el-upload
+                      action="#"
+                      :http-request="handleUploadLicense"
+                      :show-file-list="false"
+                      accept=".jpg,.jpeg,.png,.pdf"
+                    >
+                      <el-button type="default" :loading="uploadLoading">点击上传执照副本</el-button>
+                      <template #tip>
+                        <div class="el-upload__tip">支持 JPG、PNG、PDF</div>
+                      </template>
+                    </el-upload>
+                    <div v-if="profileForm.licenseUrl" style="margin-top: 10px;">
+                      <el-image 
+                        v-if="profileForm.licenseUrl.match(/\.(jpeg|jpg|gif|png)$/i) != null"
+                        :src="profileForm.licenseUrl" 
+                        :preview-src-list="[profileForm.licenseUrl]"
+                        style="max-width: 200px; max-height: 200px; border-radius: 4px; border: 1px solid #dcdfe6;"
+                      />
+                      <div v-else style="font-size: 13px; color: #67c23a">
+                        <el-icon><DocumentChecked /></el-icon>
+                        已上传：
+                        <a :href="profileForm.licenseUrl" target="_blank" style="color: #409EFF; text-decoration: none;">查看/下载文件</a>
+                      </div>
+                    </div>
+                  </div>
+                </el-form-item>
+
                 <el-form-item>
                   <el-button type="primary" :loading="saveLoading" @click="handleUpdateProfile">保存修改</el-button>
                 </el-form-item>
@@ -79,7 +146,13 @@ const pwdRef = ref(null)
 const profileForm = reactive({
   username: '',
   realName: '',
-  mobile: ''
+  mobile: '',
+  resumeUrl: '',
+  companyCode: '',
+  contactPerson: '',
+  companyAddress: '',
+  companyDesc: '',
+  licenseUrl: ''
 })
 
 const pwdForm = reactive({
@@ -106,12 +179,49 @@ const pwdRules = {
   ]
 }
 
+const isStudent = userStore.roleId === 2
+const isCompany = userStore.roleId === 4
+
 const fetchProfile = async () => {
   try {
     const res = await getProfile()
     Object.assign(profileForm, res)
   } catch (error) {
     console.error(error)
+  }
+}
+
+// 简历/执照上传相关
+import { uploadFile } from '@/api/common'
+const uploadLoading = ref(false)
+
+const handleUploadResume = async (options) => {
+  try {
+    uploadLoading.value = true
+    const formData = new FormData()
+    formData.append('file', options.file)
+    const res = await uploadFile(formData)
+    profileForm.resumeUrl = res // 假设后端直接返回了文件的相对/绝对路径
+    ElMessage.success('简历上传成功，请记得点击保存')
+  } catch (error) {
+    ElMessage.error('上传失败: ' + error.message)
+  } finally {
+    uploadLoading.value = false
+  }
+}
+
+const handleUploadLicense = async (options) => {
+  try {
+    uploadLoading.value = true
+    const formData = new FormData()
+    formData.append('file', options.file)
+    const res = await uploadFile(formData)
+    profileForm.licenseUrl = res
+    ElMessage.success('营业执照上传成功，请记得点击保存')
+  } catch (error) {
+    ElMessage.error('上传失败: ' + error.message)
+  } finally {
+    uploadLoading.value = false
   }
 }
 
@@ -150,7 +260,7 @@ const handleUpdatePassword = async () => {
 }
 
 const getRoleLabel = (id) => {
-  return { 1: '管理员', 2: '学生', 3: '老师' }[id] || '用户'
+  return { 1: '管理员', 2: '学生', 3: '老师', 4: '企业' }[id] || '用户'
 }
 
 onMounted(() => {

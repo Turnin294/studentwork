@@ -27,4 +27,13 @@ public class UserDTO {
 
     @Schema(description = "密码 (仅新增时必填，修改时若为空则不改)")
     private String password;
+
+    @Schema(description = "学院名称")
+    private String collegeName;
+
+    @Schema(description = "专业名称")
+    private String majorName;
+
+    @Schema(description = "班级名称")
+    private String className;
 }

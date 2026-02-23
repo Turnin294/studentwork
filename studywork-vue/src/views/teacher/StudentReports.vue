@@ -5,6 +5,7 @@
         <div class="card-header">
           <span>学生周报查阅</span>
           <div class="header-btns">
+            <el-button type="danger" plain icon="Bell" @click="handleRemind">一键催缴</el-button>
             <el-button type="warning" plain icon="Download" @click="handleExport">导出数据</el-button>
             <el-button type="primary" link @click="fetchData">刷新</el-button>
           </div>
@@ -84,8 +85,8 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getTeacherReports, exportTeacherReports } from '@/api/report'
-import { ElMessage } from 'element-plus'
+import { getTeacherReports, exportTeacherReports, remindReports } from '@/api/report'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const loading = ref(false)
 const reportList = ref([])
@@ -117,6 +118,21 @@ const handleExport = async () => {
     console.error(error)
     ElMessage.error('导出失败')
   }
+}
+
+const handleRemind = () => {
+  ElMessageBox.confirm('确定要通过站内信通知所有正在实习的学生提交周报吗？', '系统提示', {
+    confirmButtonText: '一键催收',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await remindReports()
+      ElMessage.success('催更通知已下发')
+    } catch (error) {
+      ElMessage.error('下发失败')
+    }
+  }).catch(() => {})
 }
 
 const viewDetail = (row) => {

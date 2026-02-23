@@ -63,3 +63,19 @@ export function importUsers(formData) {
     }
   })
 }
+
+// 管理员仪表盘统计
+export function getAdminDashboardStats() {
+  return request({
+    url: '/admin/user/dashboard/stats',
+    method: 'get'
+  })
+}
+
+// 管理员仪表盘图表
+export function getAdminDashboardCharts() {
+  return request({
+    url: '/admin/user/dashboard/charts',
+    method: 'get'
+  })
+}

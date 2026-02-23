@@ -73,6 +73,7 @@ public class AdminController {
     }
 
     private final com.xmy.studentwork.service.SysOperLogService sysOperLogService;
+    private final com.xmy.studentwork.service.AdminDashboardService adminDashboardService;
 
     @Operation(summary = "操作日志列表")
     @GetMapping("/log/page")
@@ -82,5 +83,17 @@ public class AdminController {
             @RequestParam(value = "operName", required = false) String operName,
             @RequestParam(value = "status", required = false) Integer status) {
         return Result.success(sysOperLogService.getLogPage(page, size, operName, status));
+    }
+
+    @Operation(summary = "管理员仪表盘统计")
+    @GetMapping("/dashboard/stats")
+    public Result<com.xmy.studentwork.entity.vo.AdminDashboardVO> dashboardStats() {
+        return Result.success(adminDashboardService.getStats());
+    }
+
+    @Operation(summary = "管理员仪表盘图表")
+    @GetMapping("/dashboard/charts")
+    public Result<com.xmy.studentwork.entity.vo.DashboardChartsVO> dashboardCharts() {
+        return Result.success(adminDashboardService.getCharts());
     }
 }

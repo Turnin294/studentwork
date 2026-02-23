@@ -21,6 +21,52 @@
       </div>
     </div>
 
+    <!-- 管理员端大屏统计 -->
+    <div v-if="userStore.roleId == 1 && adminStats" class="stats-grid">
+      <div class="stat-item gradient-blue">
+        <div class="stat-icon"><el-icon><User /></el-icon></div>
+        <div class="stat-info">
+          <div class="num">{{ adminStats.totalStudentCount }}</div>
+          <div class="label">全校学生数</div>
+        </div>
+      </div>
+      <div class="stat-item gradient-green">
+        <div class="stat-icon"><el-icon><Position /></el-icon></div>
+        <div class="stat-info">
+          <div class="num">{{ adminStats.interningCount }}</div>
+          <div class="label">实习中人数</div>
+        </div>
+      </div>
+      <div class="stat-item gradient-orange">
+        <div class="stat-icon"><el-icon><Briefcase /></el-icon></div>
+        <div class="stat-info">
+          <div class="num">{{ adminStats.companyCount }}</div>
+          <div class="label">合作企业数</div>
+        </div>
+      </div>
+      <div class="stat-item gradient-purple">
+        <div class="stat-icon"><el-icon><DataBoard /></el-icon></div>
+        <div class="stat-info">
+          <div class="num">{{ adminStats.totalReportCount }}</div>
+          <div class="label">累计周报数</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图表展示区 (管理员可见) -->
+    <el-row v-if="userStore.roleId == 1" :gutter="24" class="chart-row">
+      <el-col :xs="24" :sm="12">
+        <el-card class="modern-card chart-card">
+          <div ref="adminPieChartRef" class="chart-container"></div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :sm="12">
+        <el-card class="modern-card chart-card">
+          <div ref="adminBarChartRef" class="chart-container"></div>
+        </el-card>
+      </el-col>
+    </el-row>
+
     <!-- 教师端仪表盘统计 -->
     <div v-if="userStore.roleId == 3 && stats" class="stats-grid">
       <div class="stat-item gradient-orange">
@@ -117,6 +163,22 @@
             <div class="card-header"><span class="header-title">快捷导航</span></div>
           </template>
           <div class="quick-actions">
+            <!-- 管理员入口 -->
+            <template v-if="userStore.roleId == 1">
+              <div class="action-btn" @click="$router.push('/users')">
+                <div class="icon-wrapper bg-blue"><el-icon><User /></el-icon></div>
+                <span>用户管理</span>
+              </div>
+              <div class="action-btn" @click="$router.push('/system-logs')">
+                <div class="icon-wrapper bg-green"><el-icon><Filter /></el-icon></div>
+                <span>访问日志</span>
+              </div>
+              <div class="action-btn" @click="dialogVisible = true">
+                <div class="icon-wrapper bg-orange"><el-icon><Bell /></el-icon></div>
+                <span>发公告</span>
+              </div>
+            </template>
+
             <!-- 学生入口 -->
             <template v-if="userStore.roleId == 2">
               <div class="action-btn" @click="$router.push('/jobs')">
@@ -201,6 +263,7 @@ import { useUserStore } from '@/store/user'
 import { getNoticePage, addNotice, deleteNotice } from '@/api/common'
 import { getTeacherDashboardStats, getTeacherDashboardCharts } from '@/api/teacher'
 import { getCompanyDashboardCharts } from '@/api/company'
+import { getAdminDashboardStats, getAdminDashboardCharts } from '@/api/admin'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 
@@ -210,6 +273,7 @@ const noticeList = ref([])
 const total = ref(0)
 const queryParams = reactive({ page: 1, size: 5 })
 const stats = ref(null)
+const adminStats = ref(null)
 const avatarUrl = 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
 
 const trendChartRef = ref(null)
@@ -363,12 +427,87 @@ const checkScreen = () => {
   isMobile.value = window.innerWidth < 768
 }
 
+const adminPieChartRef = ref(null)
+const adminBarChartRef = ref(null)
+let adminPieChart = null
+let adminBarChart = null
+
+const fetchAdminData = async () => {
+  if (userStore.roleId != 1) return
+  
+  try {
+    // 获取统计卡片
+    const statsRes = await getAdminDashboardStats()
+    adminStats.value = statsRes
+
+    // 获取图表数据
+    const chartsRes = await getAdminDashboardCharts()
+    if (chartsRes) {
+      await nextTick()
+
+      // 饼图：学院实习分布
+      if (adminPieChartRef.value && chartsRes.distributionChart) {
+        const dist = chartsRes.distributionChart
+        adminPieChart = echarts.init(adminPieChartRef.value)
+        // 将 xData/yData 组装成饼图的 [{name, value}] 格式（兼容 Jackson 序列化大小写）
+        const xArr = dist.xData || dist.xdata || []
+        const yArr = dist.yData || dist.ydata || []
+        const pieData = xArr.map((name, i) => ({
+          name,
+          value: yArr[i] || 0
+        }))
+        adminPieChart.setOption({
+          title: { text: dist.title || '各学院实习人数分布', left: 'center', textStyle: { fontSize: 14, color: '#374151' } },
+          tooltip: { trigger: 'item' },
+          legend: { bottom: '0%', left: 'center' },
+          series: [{
+            name: '人数',
+            type: 'pie',
+            radius: ['40%', '65%'],
+            avoidLabelOverlap: false,
+            itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+            data: pieData
+          }]
+        })
+      }
+
+      // 柱状图：近五周周报趋势
+      if (adminBarChartRef.value && chartsRes.trendChart) {
+        const trend = chartsRes.trendChart
+        adminBarChart = echarts.init(adminBarChartRef.value)
+        adminBarChart.setOption({
+          title: { text: trend.title || '近五周周报提交量', left: 'center', textStyle: { fontSize: 14, color: '#374151' } },
+          tooltip: { trigger: 'axis' },
+          grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+          xAxis: { type: 'category', data: trend.xData || trend.xdata || [] },
+          yAxis: { type: 'value' },
+          series: [{
+            data: trend.yData || trend.ydata || [],
+            type: 'bar',
+            barWidth: '40%',
+            itemStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: '#8b5cf6' },
+                { offset: 1, color: '#c4b5fd' }
+              ]),
+              borderRadius: [4, 4, 0, 0]
+            }
+          }]
+        })
+      }
+    }
+  } catch (error) {
+    console.error('获取管理员大屏数据失败', error)
+  }
+}
+
 onMounted(() => {
   checkScreen()
   window.addEventListener('resize', handleResize)
   fetchNotice()
   fetchStats()
   fetchCharts()
+  fetchAdminData()
 })
 
 onUnmounted(() => {
@@ -379,6 +518,8 @@ const handleResize = () => {
   checkScreen()
   trendChart?.resize()
   distChart?.resize()
+  adminPieChart?.resize()
+  adminBarChart?.resize()
 }
 </script>
 

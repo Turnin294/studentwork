@@ -199,4 +199,33 @@ public class InternReportServiceImpl implements InternReportService {
                 .sheet("周报列表")
                 .doWrite(exportList);
     }
+
+    @jakarta.annotation.Resource
+    private com.xmy.studentwork.service.MessageService messageService;
+
+    @Override
+    public void remindReport() {
+        // 查找所有正在实习中，或导师已批准但还未发过第一篇周报的学生
+        List<InternApply> interningList = internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
+                .in(InternApply::getStatus, java.util.Arrays.asList(1, 3))); // 1:导师通过, 3:实习中
+
+        if (interningList.isEmpty()) {
+            return;
+        }
+
+        java.time.LocalDateTime sevenDaysAgo = java.time.LocalDateTime.now().minusDays(7);
+
+        for (InternApply apply : interningList) {
+            // 检查该学生最近7天内是否交过周报
+            Long recentReportCount = internReportMapper.selectCount(new LambdaQueryWrapper<InternReport>()
+                    .eq(InternReport::getStudentId, apply.getStudentId())
+                    .ge(InternReport::getCreateTime, sevenDaysAgo));
+
+            // 如果没交过，才催
+            if (recentReportCount == null || recentReportCount == 0) {
+                messageService.send(apply.getStudentId(), "【系统通知】周报催缴提醒",
+                        "同学你好，您在 [" + apply.getCompanyName() + "] 的实习正在进行中。系统检测到您最近7天未提交实习周报，请尽快补交，以免影响最终实习成绩！");
+            }
+        }
+    }
 }

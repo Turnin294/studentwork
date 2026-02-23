@@ -54,6 +54,10 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(rawPwd));
         user.setStatus(1);
 
+        user.setCollegeName(dto.getCollegeName());
+        user.setMajorName(dto.getMajorName());
+        user.setClassName(dto.getClassName());
+
         userMapper.insert(user);
     }
 
@@ -83,6 +87,10 @@ public class UserServiceImpl implements UserService {
         if (StrUtil.isNotBlank(dto.getPassword())) {
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
+
+        user.setCollegeName(dto.getCollegeName());
+        user.setMajorName(dto.getMajorName());
+        user.setClassName(dto.getClassName());
 
         userMapper.updateById(user);
     }
@@ -117,6 +125,18 @@ public class UserServiceImpl implements UserService {
         if (dto.getResumeUrl() != null) {
             user.setResumeUrl(dto.getResumeUrl());
         }
+
+        // 更新企业信息
+        if (dto.getCompanyCode() != null)
+            user.setCompanyCode(dto.getCompanyCode());
+        if (dto.getContactPerson() != null)
+            user.setContactPerson(dto.getContactPerson());
+        if (dto.getCompanyAddress() != null)
+            user.setCompanyAddress(dto.getCompanyAddress());
+        if (dto.getCompanyDesc() != null)
+            user.setCompanyDesc(dto.getCompanyDesc());
+        if (dto.getLicenseUrl() != null)
+            user.setLicenseUrl(dto.getLicenseUrl());
 
         userMapper.updateById(user);
     }

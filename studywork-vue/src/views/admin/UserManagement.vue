@@ -92,6 +92,28 @@
         <el-form-item label="密码" prop="password" v-if="!form.id">
           <el-input v-model="form.password" placeholder="默认密码..." show-password />
         </el-form-item>
+
+        <!-- 学生和老师共同的组织架构字段 -->
+        <template v-if="form.roleId === 2 || form.roleId === 3">
+          <el-divider content-position="left">{{ form.roleId === 2 ? '学籍信息' : '所属单位' }}</el-divider>
+          <el-form-item label="学院名称" prop="collegeName">
+            <el-select v-model="form.collegeName" placeholder="请选择或输入学院" filterable allow-create style="width: 100%">
+              <el-option label="计算机工程学院" value="计算机工程学院" />
+              <el-option label="经济管理学院" value="经济管理学院" />
+              <el-option label="机电工程学院" value="机电工程学院" />
+            </el-select>
+          </el-form-item>
+        </template>
+        
+        <!-- 仅学生角色显示的专业和班级 -->
+        <template v-if="form.roleId === 2">
+          <el-form-item label="专业名称" prop="majorName">
+            <el-input v-model="form.majorName" placeholder="例如：软件工程" />
+          </el-form-item>
+          <el-form-item label="班级名称" prop="className">
+            <el-input v-model="form.className" placeholder="例如：计科2101班" />
+          </el-form-item>
+        </template>
       </el-form>
       <template #footer>
         <span class="dialog-footer">
@@ -122,7 +144,10 @@ const form = reactive({
   realName: '',
   mobile: '',
   roleId: 2,
-  password: ''
+  password: '',
+  collegeName: '',
+  majorName: '',
+  className: ''
 })
 
 const rules = {
@@ -200,6 +225,9 @@ const openDialog = (row = null) => {
       form.mobile = ''
       form.roleId = 2
       form.password = '123456' // 默认初始密码
+      form.collegeName = ''
+      form.majorName = ''
+      form.className = ''
     }
   })
 }

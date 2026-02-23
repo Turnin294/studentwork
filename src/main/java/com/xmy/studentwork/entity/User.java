@@ -44,4 +44,48 @@ public class User implements Serializable {
      * 简历附件URL
      */
     private String resumeUrl;
+
+    // --- 企业专属字段 ---
+
+    /**
+     * 统一社会信用代码
+     */
+    private String companyCode;
+
+    /**
+     * 企业联系人
+     */
+    private String contactPerson;
+
+    /**
+     * 企业地址
+     */
+    private String companyAddress;
+
+    /**
+     * 企业简介
+     */
+    private String companyDesc;
+
+    /**
+     * 营业执照URL
+     */
+    private String licenseUrl;
+
+    // --- 组织架构补充字段（虚拟） ---
+
+    /**
+     * 学院名称
+     */
+    private String collegeName;
+
+    /**
+     * 专业名称
+     */
+    private String majorName;
+
+    /**
+     * 班级名称
+     */
+    private String className;
 }

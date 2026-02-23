@@ -63,3 +63,11 @@ export function exportTeacherReports() {
     responseType: 'blob'
   })
 }
+
+// 一键催更
+export function remindReports() {
+  return request({
+    url: '/teacher/report/remind',
+    method: 'post'
+  })
+}

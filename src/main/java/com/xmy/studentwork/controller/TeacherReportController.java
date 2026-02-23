@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,5 +31,12 @@ public class TeacherReportController {
     @GetMapping("/export")
     public void export(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
         internReportService.exportTeacherReportList(response);
+    }
+
+    @Operation(summary = "一键催更周报")
+    @PostMapping("/remind")
+    public Result<String> remindReport() {
+        internReportService.remindReport();
+        return Result.success();
     }
 }
