@@ -81,6 +81,9 @@
           <el-menu-item index="/user-manage">
             <el-icon><User /></el-icon><span>用户账号管理</span>
           </el-menu-item>
+          <el-menu-item index="/score-weight">
+            <el-icon><Setting /></el-icon><span>成绩权重配置</span>
+          </el-menu-item>
           <el-menu-item index="/logs">
             <el-icon><List /></el-icon><span>操作日志监控</span>
           </el-menu-item>
@@ -176,6 +179,9 @@
           <el-menu-item index="/user-manage">
             <el-icon><User /></el-icon><span>用户账号管理</span>
           </el-menu-item>
+          <el-menu-item index="/score-weight">
+            <el-icon><Setting /></el-icon><span>成绩权重配置</span>
+          </el-menu-item>
           <el-menu-item index="/logs">
             <el-icon><List /></el-icon><span>操作日志监控</span>
           </el-menu-item>
@@ -237,10 +243,10 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/store/user'
-import { 
-  HomeFilled, List, Clock, EditPen, Checked, Briefcase, 
+import {
+  HomeFilled, List, Clock, EditPen, Checked, Briefcase,
   DocumentCopy, User, School, Location, CoffeeCup, DocumentChecked, UserFilled,
-  Fold, CaretBottom, Bell
+  Fold, CaretBottom, Bell, Setting
 } from '@element-plus/icons-vue'
 
 const router = useRouter()

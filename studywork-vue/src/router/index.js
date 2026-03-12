@@ -67,6 +67,12 @@ const routes = [
         meta: { title: '操作日志', icon: 'List' }
       },
       {
+        path: 'score-weight',
+        name: 'ScoreWeightConfig',
+        component: () => import('@/views/admin/ScoreWeightConfig.vue'),
+        meta: { title: '权重配置', icon: 'Setting' }
+      },
+      {
         path: 'messages',
         name: 'MessageList',
         component: () => import('@/views/common/MessageList.vue'),
