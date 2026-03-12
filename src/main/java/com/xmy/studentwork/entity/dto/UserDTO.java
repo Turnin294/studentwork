@@ -36,4 +36,21 @@ public class UserDTO {
 
     @Schema(description = "班级名称")
     private String className;
+
+    // --- 企业专属字段 ---
+
+    @Schema(description = "统一社会信用代码")
+    private String companyCode;
+
+    @Schema(description = "企业联系人")
+    private String contactPerson;
+
+    @Schema(description = "企业地址")
+    private String companyAddress;
+
+    @Schema(description = "企业简介")
+    private String companyDesc;
+
+    @Schema(description = "营业执照URL")
+    private String licenseUrl;
 }

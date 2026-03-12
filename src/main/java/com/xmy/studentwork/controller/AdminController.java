@@ -96,4 +96,27 @@ public class AdminController {
     public Result<com.xmy.studentwork.entity.vo.DashboardChartsVO> dashboardCharts() {
         return Result.success(adminDashboardService.getCharts());
     }
+
+    @Operation(summary = "下载用户导入模板")
+    @GetMapping("/user/import/template")
+    public void downloadImportTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        userService.downloadImportTemplate(response);
+    }
+
+    @Operation(summary = "批量导入用户")
+    @PostMapping("/user/import")
+    @Log(title = "批量导入用户", businessType = BusinessType.IMPORT)
+    public Result<com.xmy.studentwork.entity.dto.ImportResultDTO> importUsers(
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        if (file.isEmpty()) {
+            return Result.fail("文件不能为空");
+        }
+
+        try {
+            com.xmy.studentwork.entity.dto.ImportResultDTO result = userService.importUsers(file.getInputStream());
+            return Result.success(result);
+        } catch (Exception e) {
+            return Result.fail("导入失败：" + e.getMessage());
+        }
+    }
 }

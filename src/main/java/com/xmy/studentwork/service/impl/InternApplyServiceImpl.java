@@ -2,6 +2,7 @@ package com.xmy.studentwork.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.xmy.studentwork.common.util.ScoreCalculator;
 import com.xmy.studentwork.entity.InternApply;
 import com.xmy.studentwork.entity.InternAttendance;
 import com.xmy.studentwork.entity.User;
@@ -33,6 +34,7 @@ public class InternApplyServiceImpl implements InternApplyService {
     private final com.xmy.studentwork.mapper.InternAttendanceMapper internAttendanceMapper;
     private final com.xmy.studentwork.mapper.RoleMapper roleMapper;
     private final com.xmy.studentwork.mapper.InternSummaryMapper internSummaryMapper;
+    private final ScoreCalculator scoreCalculator;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -54,9 +56,14 @@ public class InternApplyServiceImpl implements InternApplyService {
 
     @Override
     public List<InternApply> getMyApplyList(Long userId) {
-        return internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
+        List<InternApply> list = internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
                 .eq(InternApply::getStudentId, userId)
                 .orderByDesc(InternApply::getCreateTime));
+
+        // 计算综合成绩
+        list.forEach(apply -> apply.setTotalScore(scoreCalculator.calculateTotalScore(apply)));
+
+        return list;
     }
 
     @Override
@@ -92,6 +99,9 @@ public class InternApplyServiceImpl implements InternApplyService {
 
         // 4. 组装 VO
         return list.stream().map(apply -> {
+            // 计算综合成绩
+            apply.setTotalScore(scoreCalculator.calculateTotalScore(apply));
+
             com.xmy.studentwork.entity.vo.InternApplyVO vo = BeanUtil.copyProperties(apply,
                     com.xmy.studentwork.entity.vo.InternApplyVO.class);
             User user = userMap.get(apply.getStudentId());
@@ -226,7 +236,12 @@ public class InternApplyServiceImpl implements InternApplyService {
 
     @Override
     public InternApply getApplyDetail(Long id) {
-        return internApplyMapper.selectById(id);
+        InternApply apply = internApplyMapper.selectById(id);
+        if (apply != null) {
+            // 计算综合成绩
+            apply.setTotalScore(scoreCalculator.calculateTotalScore(apply));
+        }
+        return apply;
     }
 
     @Override

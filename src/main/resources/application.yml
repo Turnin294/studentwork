@@ -32,6 +32,11 @@ knife4j:
   setting:
     language: zh_cn
 
+# 高德地图配置
+amap:
+  api-key: 0123484b29ee772092325f546cbaa534
+  geocode-url: https://restapi.amap.com/v3/geocode/geo
+
 logging:
   level:
     root: INFO

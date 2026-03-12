@@ -2,16 +2,20 @@ package com.xmy.studentwork.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.xmy.studentwork.common.util.GeoUtils;
 import com.xmy.studentwork.entity.InternApply;
 import com.xmy.studentwork.entity.InternAttendance;
+import com.xmy.studentwork.entity.InternJob;
 import com.xmy.studentwork.entity.dto.AttendanceDTO;
 import com.xmy.studentwork.mapper.InternApplyMapper;
 import com.xmy.studentwork.mapper.InternAttendanceMapper;
+import com.xmy.studentwork.mapper.InternJobMapper;
 import com.xmy.studentwork.service.AttendanceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -21,6 +25,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     private final InternAttendanceMapper attendanceMapper;
     private final InternApplyMapper internApplyMapper;
+    private final InternJobMapper internJobMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -41,7 +46,36 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new IllegalArgumentException("今日已打卡，请勿重复操作");
         }
 
-        // 3. 记录打卡
+        // 3. 地理位置验证（如果提供了经纬度）
+        int attendanceStatus = 1; // 默认正常
+        if (dto.getLongitude() != null && dto.getLatitude() != null) {
+            // 获取岗位信息，进而获取企业经纬度
+            InternJob job = internJobMapper.selectById(activeApply.getJobId());
+            if (job != null) {
+                // 查询企业用户信息获取企业经纬度
+                com.xmy.studentwork.entity.User companyUser = userMapper.selectOne(
+                    new LambdaQueryWrapper<com.xmy.studentwork.entity.User>()
+                        .eq(com.xmy.studentwork.entity.User::getRealName, job.getCompanyName())
+                        .last("LIMIT 1")
+                );
+
+                if (companyUser != null && companyUser.getCompanyLongitude() != null
+                    && companyUser.getCompanyLatitude() != null) {
+                    // 计算距离，允许误差范围 500 米
+                    double distance = GeoUtils.getDistance(
+                        dto.getLatitude(), dto.getLongitude(),
+                        companyUser.getCompanyLatitude(), companyUser.getCompanyLongitude()
+                    );
+
+                    if (distance > 500) {
+                        // 距离超过500米，标记为异常打卡
+                        attendanceStatus = 4; // 4: 异常（位置偏移）
+                    }
+                }
+            }
+        }
+
+        // 4. 记录打卡
         InternAttendance attendance = new InternAttendance();
         attendance.setStudentId(userId);
         attendance.setInternApplyId(activeApply.getId());
@@ -50,7 +84,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         attendance.setAddress(dto.getAddress());
         attendance.setLongitude(dto.getLongitude());
         attendance.setLatitude(dto.getLatitude());
-        attendance.setStatus(1); // 默认正常
+        attendance.setStatus(attendanceStatus);
 
         attendanceMapper.insert(attendance);
     }

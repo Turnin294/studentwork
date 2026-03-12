@@ -53,4 +53,14 @@ public interface UserService {
      * 更新用户状态
      */
     void updateUserStatus(com.xmy.studentwork.entity.dto.AdminUserStatusDTO dto);
+
+    /**
+     * 批量导入用户
+     */
+    com.xmy.studentwork.entity.dto.ImportResultDTO importUsers(java.io.InputStream inputStream) throws java.io.IOException;
+
+    /**
+     * 下载用户导入模板
+     */
+    void downloadImportTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
 }

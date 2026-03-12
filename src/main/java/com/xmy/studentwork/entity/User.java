@@ -63,6 +63,16 @@ public class User implements Serializable {
     private String companyAddress;
 
     /**
+     * 企业经度
+     */
+    private java.math.BigDecimal companyLongitude;
+
+    /**
+     * 企业纬度
+     */
+    private java.math.BigDecimal companyLatitude;
+
+    /**
      * 企业简介
      */
     private String companyDesc;

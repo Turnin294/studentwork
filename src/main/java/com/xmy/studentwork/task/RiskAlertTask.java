@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xmy.studentwork.entity.InternApply;
 import com.xmy.studentwork.entity.InternAttendance;
 import com.xmy.studentwork.entity.InternLeave;
+import com.xmy.studentwork.entity.InternReport;
 import com.xmy.studentwork.mapper.InternApplyMapper;
 import com.xmy.studentwork.mapper.InternAttendanceMapper;
 import com.xmy.studentwork.mapper.InternLeaveMapper;
+import com.xmy.studentwork.mapper.InternReportMapper;
 import com.xmy.studentwork.mapper.UserMapper;
 import com.xmy.studentwork.service.MessageService;
 import lombok.RequiredArgsConstructor;
@@ -25,8 +27,93 @@ public class RiskAlertTask {
     private final InternApplyMapper internApplyMapper;
     private final InternAttendanceMapper internAttendanceMapper;
     private final InternLeaveMapper internLeaveMapper;
+    private final InternReportMapper internReportMapper;
     private final MessageService messageService;
     private final UserMapper userMapper;
+
+    /**
+     * 每天凌晨 1:00 执行
+     * 自动将过期的实习状态转为"已结束"
+     */
+    @Scheduled(cron = "0 0 1 * * ?")
+    public void autoFinishExpiredInternships() {
+        log.info("开始执行实习状态自动转换...");
+
+        LocalDate today = LocalDate.now();
+
+        // 查找所有状态为"实习中"且结束时间已过的申请
+        List<InternApply> expiredList = internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
+                .eq(InternApply::getStatus, 3) // 3:实习中
+                .lt(InternApply::getEndTime, today.atStartOfDay()));
+
+        if (expiredList.isEmpty()) {
+            log.info("没有需要自动结束的实习");
+            return;
+        }
+
+        for (InternApply apply : expiredList) {
+            apply.setStatus(4); // 4:已结束
+            internApplyMapper.updateById(apply);
+            log.info("自动结束实习: applyId={}, studentId={}, companyName={}",
+                    apply.getId(), apply.getStudentId(), apply.getCompanyName());
+
+            // 发送通知给学生
+            messageService.send(apply.getStudentId(), "实习状态更新",
+                    "您在 [" + apply.getCompanyName() + "] 的实习已到期，系统已自动将状态更新为\"已结束\"。请及时提交实习总结。");
+        }
+
+        log.info("实习状态自动转换完成，共处理 {} 条记录", expiredList.size());
+    }
+
+    /**
+     * 每天凌晨 1:30 执行
+     * 检查超过7天未提交周报的学生
+     */
+    @Scheduled(cron = "0 30 1 * * ?")
+    public void checkWeeklyReportAlert() {
+        log.info("开始执行周报未提交预警...");
+
+        // 获取所有实习中的申请
+        List<InternApply> interningList = internApplyMapper.selectList(new LambdaQueryWrapper<InternApply>()
+                .eq(InternApply::getStatus, 3)); // 3:实习中
+
+        if (interningList.isEmpty()) {
+            return;
+        }
+
+        LocalDate today = LocalDate.now();
+        LocalDate sevenDaysAgo = today.minusDays(7);
+
+        for (InternApply apply : interningList) {
+            Long studentId = apply.getStudentId();
+
+            // 查询最近7天是否有提交周报
+            Long reportCount = internReportMapper.selectCount(new LambdaQueryWrapper<InternReport>()
+                    .eq(InternReport::getStudentId, studentId)
+                    .eq(InternReport::getApplyId, apply.getId())
+                    .ge(InternReport::getCreateTime, sevenDaysAgo.atStartOfDay()));
+
+            if (reportCount == 0) {
+                // 超过7天未提交周报，发送预警
+                log.warn("发现周报未提交学生: applyId={}, studentId={}", apply.getId(), studentId);
+
+                // 给学生发送提醒
+                messageService.send(studentId, "【周报提醒】请及时提交实习周报",
+                        "系统检测到您已超过7天未提交实习周报，请尽快登录系统提交本周工作总结，以免影响实习成绩。");
+
+                // 给指导教师发送通知
+                if (apply.getStudentId() != null) {
+                    List<Long> teacherIds = userMapper.selectUserIdsByRoleCode("ROLE_TEACHER");
+                    for (Long teacherId : teacherIds) {
+                        messageService.send(teacherId, "【学生周报提醒】",
+                                "学生 (ID: " + studentId + ") 在 [" + apply.getCompanyName() + "] 实习已超过7天未提交周报，请关注。");
+                    }
+                }
+            }
+        }
+
+        log.info("周报未提交预警检查完成");
+    }
 
     /**
      * 每天凌晨 2:00 执行

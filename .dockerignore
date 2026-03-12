@@ -1,0 +1,11 @@
+target/
+.git/
+.idea/
+.vscode/
+*.iml
+*.log
+*.txt
+node_modules/
+studywork-vue/
+.gitignore
+README.md
