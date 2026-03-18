@@ -1,0 +1,113 @@
+digraph 实习申请流程 {
+    // 图表属性
+    rankdir=TB;
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=10];
+
+    // 定义泳道（使用子图）
+    subgraph cluster_student {
+        label="学生";
+        style=filled;
+        fillcolor=lightblue;
+
+        start [label="开始", shape=doublecircle];
+        browse [label="浏览岗位信息", shape=box];
+        filter [label="筛选岗位", shape=box];
+        view_detail [label="查看岗位详情", shape=box];
+        submit_apply [label="提交实习申请", shape=box];
+        wait_approve [label="等待审批", shape=ellipse];
+        check_result [label="查看审批结果", shape=box];
+        sign_agreement [label="签订实习协议", shape=box];
+        confirm_agreement [label="在线确认协议", shape=box];
+        start_intern [label="开始实习", shape=doublecircle];
+        reapply [label="重新申请", shape=box];
+    }
+
+    subgraph cluster_teacher {
+        label="指导教师";
+        style=filled;
+        fillcolor=lightgreen;
+
+        receive_notify [label="接收申请通知", shape=ellipse];
+        view_apply [label="查看申请详情", shape=box];
+        review [label="审核申请", shape=diamond];
+        approve [label="批准申请", shape=box];
+        reject [label="驳回申请", shape=box];
+        send_result [label="发送审批结果", shape=box];
+    }
+
+    subgraph cluster_company {
+        label="实习单位";
+        style=filled;
+        fillcolor=lightyellow;
+
+        publish_job [label="发布岗位需求", shape=box];
+        receive_student [label="接收学生信息", shape=ellipse];
+        upload_agreement [label="上传实习协议", shape=box];
+    }
+
+    subgraph cluster_system {
+        label="系统";
+        style=filled;
+        fillcolor=lightgray;
+
+        update_status_apply [label="更新申请状态\n(申请中)", shape=box];
+        update_status_pass [label="更新申请状态\n(教师通过)", shape=box];
+        update_status_reject [label="更新申请状态\n(已驳回)", shape=box];
+        update_status_intern [label="更新申请状态\n(实习中)", shape=box];
+        send_notify_teacher [label="发送通知给教师", shape=box];
+        send_notify_student [label="发送通知给学生", shape=box];
+        send_notify_company [label="发送通知给企业", shape=box];
+    }
+
+    // 流程连接
+    start -> browse;
+    browse -> filter;
+    filter -> view_detail;
+    view_detail -> submit_apply;
+
+    // 学生提交申请 → 系统处理
+    submit_apply -> update_status_apply [style=dashed];
+    update_status_apply -> send_notify_teacher [style=dashed];
+
+    // 系统通知 → 教师
+    send_notify_teacher -> receive_notify [style=dashed];
+    receive_notify -> view_apply;
+    view_apply -> review;
+
+    // 教师审批
+    review -> approve [label="通过"];
+    review -> reject [label="驳回"];
+
+    // 审批通过流程
+    approve -> update_status_pass [style=dashed];
+    update_status_pass -> send_notify_student [style=dashed];
+    update_status_pass -> send_notify_company [style=dashed];
+
+    // 审批驳回流程
+    reject -> update_status_reject [style=dashed];
+    update_status_reject -> send_notify_student [style=dashed];
+
+    // 学生接收结果
+    submit_apply -> wait_approve;
+    wait_approve -> check_result;
+    send_notify_student -> check_result [style=dashed];
+
+    // 通过后签协议
+    check_result -> sign_agreement [label="审批通过"];
+    check_result -> reapply [label="被驳回"];
+    reapply -> browse;
+
+    // 企业上传协议
+    send_notify_company -> receive_student [style=dashed];
+    receive_student -> upload_agreement;
+    upload_agreement -> sign_agreement [style=dashed];
+
+    // 学生确认协议
+    sign_agreement -> confirm_agreement;
+    confirm_agreement -> update_status_intern [style=dashed];
+    update_status_intern -> start_intern [style=dashed];
+
+    // 企业发布岗位
+    publish_job -> browse [style=dashed, label="岗位信息"];
+}

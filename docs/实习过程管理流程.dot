@@ -1,0 +1,107 @@
+digraph 实习过程管理流程 {
+    // 图表属性
+    rankdir=TB;
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=10];
+
+    // 学生泳道
+    subgraph cluster_student {
+        label="学生";
+        style=filled;
+        fillcolor=lightblue;
+
+        start [label="实习开始", shape=doublecircle];
+        daily_checkin [label="每日考勤打卡", shape=box];
+        get_location [label="获取地理位置", shape=box];
+        weekly_report [label="每周提交周报", shape=box];
+        need_leave [label="是否需要请假?", shape=diamond];
+        submit_leave [label="提交请假申请", shape=box];
+        view_feedback [label="查看教师反馈", shape=box];
+        receive_alert [label="接收预警消息", shape=ellipse];
+        continue_intern [label="继续实习", shape=box];
+    }
+
+    // 系统泳道
+    subgraph cluster_system {
+        label="系统";
+        style=filled;
+        fillcolor=lightgray;
+
+        verify_location [label="验证地理位置", shape=diamond];
+        calculate_distance [label="计算距离\n(Haversine算法)", shape=box];
+        in_range [label="距离≤500米?", shape=diamond];
+        save_attendance_ok [label="保存考勤记录\n(状态:正常)", shape=box];
+        save_attendance_fail [label="保存考勤记录\n(状态:异常)", shape=box];
+        notify_teacher_report [label="通知教师查阅周报", shape=box];
+        notify_teacher_leave [label="通知教师审批请假", shape=box];
+
+        // 定时任务
+        scheduled_task [label="定时任务\n(每天凌晨2:00)", shape=box, style=filled, fillcolor=orange];
+        check_attendance [label="检查考勤记录", shape=box];
+        check_report [label="检查周报提交", shape=box];
+        attendance_abnormal [label="连续3天未打卡?", shape=diamond];
+        report_abnormal [label="连续7天未提交?", shape=diamond];
+        send_alert [label="发送预警消息", shape=box];
+    }
+
+    // 教师泳道
+    subgraph cluster_teacher {
+        label="指导教师";
+        style=filled;
+        fillcolor=lightgreen;
+
+        receive_report_notify [label="接收周报通知", shape=ellipse];
+        review_report [label="查阅周报", shape=box];
+        give_feedback [label="给予反馈意见", shape=box];
+        receive_leave_notify [label="接收请假通知", shape=ellipse];
+        review_leave [label="审批请假", shape=diamond];
+        approve_leave [label="批准请假", shape=box];
+        reject_leave [label="驳回请假", shape=box];
+        receive_alert_notify [label="接收预警通知", shape=ellipse];
+        contact_student [label="联系学生", shape=box];
+    }
+
+    // 主流程
+    start -> daily_checkin;
+    daily_checkin -> get_location;
+    get_location -> verify_location [style=dashed];
+
+    // 考勤验证流程
+    verify_location -> calculate_distance;
+    calculate_distance -> in_range;
+    in_range -> save_attendance_ok [label="是"];
+    in_range -> save_attendance_fail [label="否"];
+    save_attendance_ok -> need_leave;
+    save_attendance_fail -> need_leave;
+
+    // 请假流程
+    need_leave -> submit_leave [label="是"];
+    need_leave -> weekly_report [label="否"];
+    submit_leave -> notify_teacher_leave [style=dashed];
+    notify_teacher_leave -> receive_leave_notify [style=dashed];
+    receive_leave_notify -> review_leave;
+    review_leave -> approve_leave [label="批准"];
+    review_leave -> reject_leave [label="驳回"];
+    approve_leave -> weekly_report [style=dashed];
+    reject_leave -> weekly_report [style=dashed];
+
+    // 周报流程
+    weekly_report -> notify_teacher_report [style=dashed];
+    notify_teacher_report -> receive_report_notify [style=dashed];
+    receive_report_notify -> review_report;
+    review_report -> give_feedback;
+    give_feedback -> view_feedback [style=dashed];
+    view_feedback -> continue_intern;
+    continue_intern -> daily_checkin;
+
+    // 定时任务预警流程
+    scheduled_task -> check_attendance;
+    scheduled_task -> check_report;
+    check_attendance -> attendance_abnormal;
+    check_report -> report_abnormal;
+    attendance_abnormal -> send_alert [label="是"];
+    report_abnormal -> send_alert [label="是"];
+    send_alert -> receive_alert [style=dashed];
+    send_alert -> receive_alert_notify [style=dashed];
+    receive_alert_notify -> contact_student;
+}

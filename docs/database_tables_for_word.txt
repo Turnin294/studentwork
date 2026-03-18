@@ -1,0 +1,239 @@
+1. 角色表（sys_role）
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	角色ID，主键，自增
+name	varchar	50	否	角色名称
+code	varchar	50	否	角色编码（ROLE_ADMIN/ROLE_STUDENT/ROLE_TEACHER/ROLE_COMPANY），唯一索引
+create_time	datetime	-	是	创建时间
+
+2. 用户表（sys_user）
+
+用户表是系统的核心基础表，存储所有用户的基本信息和认证信息。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	用户ID，主键，自增
+username	varchar	50	否	用户名/学号/工号
+password	varchar	100	否	密码
+real_name	varchar	50	是	真实姓名
+mobile	varchar	20	是	手机号
+role_id	bigint	-	否	角色ID
+status	tinyint	-	是	状态（1:正常 0:禁用）
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+deleted	tinyint	-	是	逻辑删除标记
+resume_url	varchar	500	是	简历附件URL
+college_name	varchar	100	是	学院名称
+major_name	varchar	100	是	专业名称
+class_name	varchar	100	是	班级名称
+company_code	varchar	50	是	统一社会信用代码
+contact_person	varchar	50	是	企业联系人
+company_address	varchar	255	是	企业地址
+company_longitude	decimal	10,6	是	企业经度
+company_latitude	decimal	10,6	是	企业纬度
+company_desc	text	-	是	企业简介
+license_url	varchar	500	是	营业执照URL
+
+3. 实习岗位表（intern_job）
+
+实习岗位表存储企业发布的实习岗位信息。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	岗位ID，主键，自增
+company_name	varchar	100	否	公司名称
+job_name	varchar	100	否	岗位名称
+intro	text	-	是	岗位简介/要求
+total_count	int	-	是	招聘人数
+applied_count	int	-	是	已申请人数
+deadline	date	-	是	截止日期
+status	tinyint	-	是	状态
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+deleted	tinyint	-	是	逻辑删除标记
+
+4. 实习申请表（intern_apply）
+
+实习申请表是系统的核心业务表，记录学生的实习申请全过程。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	申请ID，主键，自增
+student_id	bigint	-	否	学生ID
+job_id	bigint	-	是	岗位ID
+company_name	varchar	100	否	实习单位名称
+position_name	varchar	50	否	实习岗位名称
+start_time	datetime	-	是	计划开始时间
+end_time	datetime	-	是	计划结束时间
+contact_person	varchar	50	是	企业联系人
+contact_phone	varchar	20	是	联系电话
+apply_reason	text	-	是	申请理由
+status	tinyint	-	是	状态
+score	int	-	是	教师评分
+teacher_comment	text	-	是	教师评语
+company_score	int	-	是	企业评分
+company_comment	text	-	是	企业评语
+summary_score	int	-	是	总结评分
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+deleted	tinyint	-	是	逻辑删除标记
+
+
+
+5. 实习周报表（intern_report）
+
+实习周报表记录学生在实习过程中提交的周报。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	周报ID
+apply_id	bigint	-	否	实习申请ID
+student_id	bigint	-	否	学生ID
+title	varchar	100	否	周报标题
+content	text	-	否	周报内容
+file_url	varchar	500	是	周报附件URL
+start_date	date	-	是	周开始日期
+end_date	date	-	是	周结束日期
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+deleted	tinyint	-	是	逻辑删除标记
+
+6. 实习考勤表（intern_attendance）
+
+实习周报表记录学生在实习过程中提交的周报。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	考勤ID
+student_id	bigint	-	否	学生ID
+intern_apply_id	bigint	-	否	实习申请ID
+attendance_date	date	-	否	打卡日期
+attendance_time	time	-	否	打卡时间
+address	varchar	255	是	打卡地址
+longitude	decimal	10,6	是	打卡经度
+latitude	decimal	10,6	是	打卡纬度
+status	tinyint	-	是	状态
+create_time	datetime	-	是	创建时间
+
+说明：系统通过Haversine公式计算打卡位置与企业位置的距离，判断是否在500米范围内。
+
+7. 实习请假表（intern_leave）
+
+实习周报表记录学生在实习过程中提交的周报。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	请假ID，主键，自增
+apply_id	bigint	-	否	实习申请ID
+student_id	bigint	-	否	学生ID
+type	tinyint	-	否	类型
+start_time	datetime	-	否	开始时间
+end_time	datetime	-	否	结束时间
+days	int	-	否	请假天数
+reason	text	-	否	请假原因
+status	tinyint	-	是	状态
+create_time	datetime	-	是	创建时间
+audit_time	datetime	-	是	审核时间
+audit_reason	varchar	255	是	审核意见
+
+8. 实习变更表（intern_change）
+
+实习变更表记录学生的实习单位变更申请及审批信息。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	变更ID，主键，自增
+apply_id	bigint	-	否	实习申请ID
+student_id	bigint	-	否	学生ID
+new_company	varchar	100	否	新单位名称
+new_position	varchar	50	否	新岗位名称
+new_contact	varchar	50	是	新联系人
+new_phone	varchar	20	是	新联系电话
+reason	text	-	否	变更原因
+status	tinyint	-	是	状态
+create_time	datetime	-	是	创建时间
+audit_time	datetime	-	是	审核时间
+audit_reason	varchar	255	是	审核意见
+
+9. 实习总结表（intern_summary）
+
+实习总结表存储学生提交的实习总结报告。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	总结ID
+apply_id	bigint	-	否	实习申请ID
+student_id	bigint	-	否	学生ID
+content	text	-	是	总结内容
+file_url	varchar	500	是	附件URL
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+deleted	tinyint	-	是	逻辑删除标记
+
+10. 实习协议表（intern_agreement）
+
+实习协议表管理三方协议的签署流程。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	协议ID，主键，自增
+apply_id	bigint	-	否	实习申请ID
+student_id	bigint	-	否	学生ID
+company_name	varchar	100	是	公司名称
+file_url	varchar	500	否	协议文件路径
+status	tinyint	-	是	状态
+remark	varchar	255	是	审核/驳回理由
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+deleted	tinyint	-	是	逻辑删除标记
+
+11. 系统消息表（sys_message）
+
+系统消息表存储发送给用户的个人消息。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	消息ID
+receiver_id	bigint	-	否	接收人ID
+title	varchar	200	否	消息标题
+content	text	-	否	消息内容
+is_read	tinyint	-	是	已读状态
+create_time	datetime	-	是	创建时间
+deleted	tinyint	-	是	逻辑删除标记
+
+12. 系统公告表（sys_notice）
+
+系统公告表存储系统级的公告信息。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	公告ID
+title	varchar	200	否	公告标题
+content	text	-	否	公告内容
+publisher_id	bigint	-	否	发布人ID
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+deleted	tinyint	-	是	逻辑删除标记
+
+13. 系统配置表（sys_config）
+
+系统配置表存储系统的配置参数，支持动态配置。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	配置ID
+config_key	varchar	100	否	配置键，唯一索引
+config_value	varchar	500	否	配置值
+config_desc	varchar	255	是	配置描述
+create_time	datetime	-	是	创建时间
+update_time	datetime	-	是	更新时间
+
+说明：系统预设配置项包括成绩权重（score.weight.teacher、score.weight.company、score.weight.summary）和考勤预警天数（attendance.alert.days）等。
+
+14. 操作日志表（sys_oper_log）
+
+操作日志表记录用户的操作行为，用于审计和追溯。
+
+名称	类型	长度	是否为空	字段说明
+id	bigint	-	否	日志ID
+title	varchar	50	是	模块标题
+business_type	int	-	是	业务类型
+method	varchar	100	是	方法名称
+request_method	varchar	10	是	请求方式
+oper_name	varchar	50	是	操作人员
+oper_url	varchar	255	是	请求URL
+oper_ip	varchar	128	是	主机地址
+oper_param	varchar	2000	是	请求参数
+json_result	varchar	2000	是	返回参数
+status	tinyint	-	是	操作状态
+error_msg	varchar	2000	是	错误消息
+oper_time	datetime	-	是	操作时间
+cost_time	bigint	-	是	消耗时间

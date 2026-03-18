@@ -2,7 +2,17 @@
   "permissions": {
     "allow": [
       "Bash(cd D:/code/java/studentwork && mvn clean compile 2>&1 | tail -20)",
-      "Bash(cd D:/code/java/studentwork && mvn clean compile 2>&1 | tail -10)"
+      "Bash(cd D:/code/java/studentwork && mvn clean compile 2>&1 | tail -10)",
+      "Bash(jq -r \"select\\(.role==\"\"user\"\"\\) | .content[0].text\")",
+      "Bash(sed 's/\\\\\\\\n/ /g')",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:pypi.org)",
+      "WebFetch(domain:poi.apache.org)",
+      "WebFetch(domain:stackoverflow.com)",
+      "Bash(dot -Tsvg 实习申请流程.dot -o 实习申请流程.svg)",
+      "Bash(dot -Tsvg 实习过程管理流程.dot -o 实习过程管理流程.svg)",
+      "Bash(dot -Tsvg 实习评价流程.dot -o 实习评价流程.svg)",
+      "Bash(ls -lh *.svg)"
     ]
   }
 }

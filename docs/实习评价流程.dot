@@ -1,0 +1,116 @@
+digraph 实习评价流程 {
+    // 图表属性
+    rankdir=TB;
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=10];
+
+    // 学生泳道
+    subgraph cluster_student {
+        label="学生";
+        style=filled;
+        fillcolor=lightblue;
+
+        intern_end [label="实习结束", shape=doublecircle];
+        write_summary [label="撰写实习总结", shape=box];
+        submit_summary [label="提交实习总结", shape=box];
+        wait_score [label="等待成绩评定", shape=ellipse];
+        view_score [label="查看综合成绩", shape=box];
+        view_comments [label="查看评价意见", shape=box];
+        end [label="完成", shape=doublecircle];
+    }
+
+    // 指导教师泳道
+    subgraph cluster_teacher {
+        label="指导教师";
+        style=filled;
+        fillcolor=lightgreen;
+
+        review_data [label="查看学生数据\n(考勤/周报/请假)", shape=box];
+        teacher_score [label="教师评分\n(0-100分)", shape=box];
+        teacher_comment [label="填写教师评语", shape=box];
+        review_summary [label="查阅实习总结", shape=box];
+        summary_score [label="总结评分\n(0-100分)", shape=box];
+    }
+
+    // 企业泳道
+    subgraph cluster_company {
+        label="实习单位";
+        style=filled;
+        fillcolor=lightyellow;
+
+        review_performance [label="评估学生表现", shape=box];
+        company_score [label="企业评分\n(0-100分)", shape=box];
+        company_comment [label="填写企业评语", shape=box];
+    }
+
+    // 系统泳道
+    subgraph cluster_system {
+        label="系统";
+        style=filled;
+        fillcolor=lightgray;
+
+        notify_all [label="通知三方评分", shape=box];
+        save_teacher_score [label="保存教师评分", shape=box];
+        save_company_score [label="保存企业评分", shape=box];
+        save_summary_score [label="保存总结评分", shape=box];
+        check_complete [label="三项评分\n是否完成?", shape=diamond];
+        get_weight [label="获取权重配置\n(从sys_config表)", shape=box];
+        calculate [label="计算综合成绩\n教师×30% + 企业×40%\n+ 总结×30%", shape=box, style=filled, fillcolor=yellow];
+        save_final [label="保存综合成绩", shape=box];
+        notify_student [label="通知学生查看成绩", shape=box];
+    }
+
+    // 管理员泳道
+    subgraph cluster_admin {
+        label="系统管理员";
+        style=filled;
+        fillcolor=pink;
+
+        config_weight [label="配置成绩权重\n(可随时调整)", shape=box, style=dashed];
+    }
+
+    // 主流程
+    intern_end -> write_summary;
+    write_summary -> submit_summary;
+    submit_summary -> notify_all [style=dashed];
+
+    // 系统通知三方
+    notify_all -> review_data [style=dashed];
+    notify_all -> review_performance [style=dashed];
+    notify_all -> review_summary [style=dashed];
+
+    // 教师评分流程
+    review_data -> teacher_score;
+    teacher_score -> teacher_comment;
+    teacher_comment -> save_teacher_score [style=dashed];
+
+    // 企业评分流程
+    review_performance -> company_score;
+    company_score -> company_comment;
+    company_comment -> save_company_score [style=dashed];
+
+    // 总结评分流程
+    review_summary -> summary_score;
+    summary_score -> save_summary_score [style=dashed];
+
+    // 综合成绩计算流程
+    save_teacher_score -> check_complete [style=dashed];
+    save_company_score -> check_complete [style=dashed];
+    save_summary_score -> check_complete [style=dashed];
+
+    check_complete -> wait_score [label="未完成", style=dashed];
+    check_complete -> get_weight [label="已完成"];
+
+    // 权重配置
+    config_weight -> get_weight [style=dashed, label="动态读取"];
+
+    get_weight -> calculate;
+    calculate -> save_final;
+    save_final -> notify_student [style=dashed];
+    notify_student -> view_score [style=dashed];
+    view_score -> view_comments;
+    view_comments -> end;
+
+    // 等待状态
+    submit_summary -> wait_score;
+}
