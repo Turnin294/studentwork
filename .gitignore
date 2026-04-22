@@ -32,3 +32,5 @@ build/
 ### VS Code ###
 .vscode/
 studywork-vue/node_modules
+/studywork-vue/node_modules
+/studywork-vue/dist
