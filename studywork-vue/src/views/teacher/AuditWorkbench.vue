@@ -123,6 +123,7 @@
 <script setup>
 import { ref, computed, reactive, onMounted, nextTick } from 'vue'
 import { getAuditList, auditApply, exportApply, evaluateApply, getTeacherSummaryDetail } from '@/api/teacher'
+import { downloadExcel } from '@/utils/download'
 import { ElMessage } from 'element-plus'
 
 const loading = ref(false)
@@ -175,13 +176,9 @@ const handleAudit = async (row, status) => {
 const handleExport = async () => {
   try {
     const blob = await exportApply()
-    const link = document.createElement('a')
-    link.href = window.URL.createObjectURL(blob)
-    link.download = `实习申请表_${new Date().getTime()}.xlsx`
-    link.click()
-    window.URL.revokeObjectURL(link.href)
+    await downloadExcel(blob, `实习申请表_${new Date().getTime()}.xlsx`)
   } catch (error) {
-    ElMessage.error('导出失败')
+    if (!error.message) ElMessage.error('导出失败')
   }
 }
 

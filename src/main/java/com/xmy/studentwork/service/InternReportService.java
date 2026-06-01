@@ -35,6 +35,11 @@ public interface InternReportService {
     void exportTeacherReportList(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
 
     /**
+     * 学生端：导出我的周报
+     */
+    void exportMyReportList(Long userId, jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
+
+    /**
      * 一键催缴周报
      */
     void remindReport();

@@ -98,13 +98,19 @@ public class AdminController {
     }
 
     @Operation(summary = "下载用户导入模板")
-    @GetMapping("/user/import/template")
+    @GetMapping({"/user/import/template", "/import/template"})
     public void downloadImportTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
         userService.downloadImportTemplate(response);
     }
 
+    @Operation(summary = "导出用户列表")
+    @GetMapping("/export")
+    public void exportUsers(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        userService.exportUsers(response);
+    }
+
     @Operation(summary = "批量导入用户")
-    @PostMapping("/user/import")
+    @PostMapping({"/user/import", "/import"})
     @Log(title = "批量导入用户", businessType = BusinessType.IMPORT)
     public Result<com.xmy.studentwork.entity.dto.ImportResultDTO> importUsers(
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {

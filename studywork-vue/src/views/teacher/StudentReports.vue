@@ -86,6 +86,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getTeacherReports, exportTeacherReports, remindReports } from '@/api/report'
+import { downloadExcel } from '@/utils/download'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const loading = ref(false)
@@ -108,15 +109,10 @@ const fetchData = async () => {
 const handleExport = async () => {
   try {
     const data = await exportTeacherReports()
-    const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-    const link = document.createElement('a')
-    link.href = window.URL.createObjectURL(blob)
-    link.download = `学生周报列表_${new Date().getTime()}.xlsx`
-    link.click()
-    window.URL.revokeObjectURL(link.href)
+    await downloadExcel(data, `学生周报列表_${new Date().getTime()}.xlsx`)
   } catch (error) {
     console.error(error)
-    ElMessage.error('导出失败')
+    if (!error.message) ElMessage.error('导出失败')
   }
 }
 

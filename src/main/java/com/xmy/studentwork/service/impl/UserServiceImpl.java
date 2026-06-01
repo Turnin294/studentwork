@@ -360,4 +360,41 @@ public class UserServiceImpl implements UserService {
                 .sheet("用户列表")
                 .doWrite(templateList);
     }
+
+    @Override
+    public void exportUsers(jakarta.servlet.http.HttpServletResponse response) throws IOException {
+        List<User> users = userMapper.selectList(new LambdaQueryWrapper<User>()
+                .select(User.class, info -> !info.getColumn().equals("password"))
+                .orderByDesc(User::getCreateTime));
+
+        Map<Long, String> roleNameMap = roleMapper.selectList(null).stream()
+                .collect(Collectors.toMap(Role::getId, Role::getName));
+
+        List<com.xmy.studentwork.entity.excel.UserExportVO> exportList = users.stream().map(user -> {
+            com.xmy.studentwork.entity.excel.UserExportVO vo = new com.xmy.studentwork.entity.excel.UserExportVO();
+            vo.setId(user.getId());
+            vo.setUsername(user.getUsername());
+            vo.setRealName(user.getRealName());
+            vo.setMobile(user.getMobile());
+            vo.setRoleName(roleNameMap.getOrDefault(user.getRoleId(), "未知"));
+            vo.setStatusName(user.getStatus() != null && user.getStatus() == 1 ? "正常" : "禁用");
+            vo.setCollegeName(user.getCollegeName());
+            vo.setMajorName(user.getMajorName());
+            vo.setClassName(user.getClassName());
+            vo.setContactPerson(user.getContactPerson());
+            vo.setCompanyAddress(user.getCompanyAddress());
+            vo.setCreateTime(user.getCreateTime());
+            return vo;
+        }).toList();
+
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = java.net.URLEncoder.encode("用户列表_" + System.currentTimeMillis(), "UTF-8").replaceAll("\\+",
+                "%20");
+        response.setHeader("Content-Disposition", "attachment;filename*=utf-8''" + fileName + ".xlsx");
+
+        EasyExcel.write(response.getOutputStream(), com.xmy.studentwork.entity.excel.UserExportVO.class)
+                .sheet("用户列表")
+                .doWrite(exportList);
+    }
 }

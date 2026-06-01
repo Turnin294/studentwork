@@ -151,16 +151,32 @@ public class InternReportServiceImpl implements InternReportService {
         List<InternReport> list = internReportMapper.selectList(new LambdaQueryWrapper<InternReport>()
                 .orderByDesc(InternReport::getCreateTime));
 
-        if (list.isEmpty()) {
-            return;
-        }
+        List<com.xmy.studentwork.entity.excel.ReportExportVO> exportList = buildReportExportList(list);
+        writeReportExcel(response, "周报记录_", "周报列表", exportList);
+    }
 
+    @Override
+    public void exportMyReportList(Long userId, jakarta.servlet.http.HttpServletResponse response)
+            throws java.io.IOException {
+        List<InternReport> list = internReportMapper.selectList(new LambdaQueryWrapper<InternReport>()
+                .eq(InternReport::getStudentId, userId)
+                .orderByDesc(InternReport::getCreateTime));
+
+        List<com.xmy.studentwork.entity.excel.ReportExportVO> exportList = buildReportExportList(list);
+        writeReportExcel(response, "我的周报_", "我的周报", exportList);
+    }
+
+    private List<com.xmy.studentwork.entity.excel.ReportExportVO> buildReportExportList(List<InternReport> list) {
+        if (list.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
         // 2. 准备关联数据
         List<Long> studentIds = list.stream().map(InternReport::getStudentId).distinct().toList();
         Map<Long, User> userMap = userMapper.selectBatchIds(studentIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
 
-        List<Long> applyIds = list.stream().map(InternReport::getApplyId).distinct().toList();
+        List<Long> applyIds = list.stream().map(InternReport::getApplyId).filter(java.util.Objects::nonNull).distinct()
+                .toList();
         Map<Long, InternApply> applyMap = new java.util.HashMap<>();
         if (!applyIds.isEmpty()) {
             applyMap = internApplyMapper.selectBatchIds(applyIds).stream()
@@ -186,17 +202,20 @@ public class InternReportServiceImpl implements InternReportService {
 
             return vo;
         }).toList();
+        return exportList;
+    }
 
-        // 4. 写出
+    private void writeReportExcel(jakarta.servlet.http.HttpServletResponse response, String filePrefix, String sheetName,
+            List<com.xmy.studentwork.entity.excel.ReportExportVO> exportList) throws java.io.IOException {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setCharacterEncoding("utf-8");
-        String fileName = java.net.URLEncoder.encode("周报记录_" + System.currentTimeMillis(), "UTF-8").replaceAll("\\+",
+        String fileName = java.net.URLEncoder.encode(filePrefix + System.currentTimeMillis(), "UTF-8").replaceAll("\\+",
                 "%20");
-        response.setHeader("Content-Disposition", "attachment;filename*=" + fileName + ".xlsx");
+        response.setHeader("Content-Disposition", "attachment;filename*=utf-8''" + fileName + ".xlsx");
 
         com.alibaba.excel.EasyExcel
                 .write(response.getOutputStream(), com.xmy.studentwork.entity.excel.ReportExportVO.class)
-                .sheet("周报列表")
+                .sheet(sheetName)
                 .doWrite(exportList);
     }
 

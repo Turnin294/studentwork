@@ -62,6 +62,14 @@ public class StudentReportController {
         return Result.success();
     }
 
+    @Operation(summary = "导出我的周报")
+    @GetMapping("/export")
+    public void export(HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response)
+            throws java.io.IOException {
+        Long userId = getUserId(request);
+        internReportService.exportMyReportList(userId, response);
+    }
+
     private Long getUserId(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {

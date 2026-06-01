@@ -63,4 +63,9 @@ public interface UserService {
      * 下载用户导入模板
      */
     void downloadImportTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
+
+    /**
+     * 导出用户列表
+     */
+    void exportUsers(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
 }

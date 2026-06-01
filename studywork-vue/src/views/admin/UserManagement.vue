@@ -128,6 +128,7 @@
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { getUserPage, addUser, updateUser, removeUser, resetPassword, exportUsers, importUsers } from '@/api/admin'
+import { downloadExcel } from '@/utils/download'
 import { ElMessage } from 'element-plus'
 
 const loading = ref(false)
@@ -160,15 +161,10 @@ const rules = {
 const handleExport = async () => {
   try {
     const data = await exportUsers()
-    const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-    const link = document.createElement('a')
-    link.href = window.URL.createObjectURL(blob)
-    link.download = `用户列表_${new Date().getTime()}.xlsx`
-    link.click()
-    window.URL.revokeObjectURL(link.href)
+    await downloadExcel(data, `用户列表_${new Date().getTime()}.xlsx`)
   } catch (error) {
     console.error(error)
-    ElMessage.error('导出失败')
+    if (!error.message) ElMessage.error('导出失败')
   }
 }
 

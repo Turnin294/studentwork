@@ -115,6 +115,7 @@ import { ref, reactive, onMounted, nextTick } from 'vue'
 import { getMyReports, submitReport, updateReport, deleteReport, exportMyReports } from '@/api/report'
 import { getApplyHistory } from '@/api/student'
 import { uploadFile } from '@/api/common'
+import { downloadExcel } from '@/utils/download'
 import { ElMessage } from 'element-plus'
 
 const loading = ref(false)
@@ -141,15 +142,10 @@ const form = reactive({
 const handleExport = async () => {
   try {
     const data = await exportMyReports()
-    const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-    const link = document.createElement('a')
-    link.href = window.URL.createObjectURL(blob)
-    link.download = `我的周报_${new Date().getTime()}.xlsx`
-    link.click()
-    window.URL.revokeObjectURL(link.href)
+    await downloadExcel(data, `我的周报_${new Date().getTime()}.xlsx`)
   } catch (error) {
     console.error(error)
-    ElMessage.error('导出失败')
+    if (!error.message) ElMessage.error('导出失败')
   }
 }
 

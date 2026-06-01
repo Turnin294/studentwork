@@ -67,7 +67,11 @@
     <el-dialog v-model="dialogVisible" :title="form.id ? '编辑岗位' : '发布新岗位'" width="500px">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
         <el-form-item label="公司名称" prop="companyName">
-          <el-input v-model="form.companyName" placeholder="请输入公司名称" />
+          <el-input
+            v-model="form.companyName"
+            placeholder="请输入公司名称"
+            :disabled="isTeacherEditing"
+          />
         </el-form-item>
         <el-form-item label="岗位名称" prop="jobName">
           <el-input v-model="form.jobName" placeholder="例如：Java开发实习生" />
@@ -110,10 +114,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { getJobPage, addJob, updateJob, removeJob } from '@/api/job-manage'
+import { useUserStore } from '@/store/user'
 import { ElMessage } from 'element-plus'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const tableData = ref([])
 const total = ref(0)
@@ -128,6 +134,7 @@ const queryParams = reactive({
 const dialogVisible = ref(false)
 const submitLoading = ref(false)
 const formRef = ref(null)
+const originalCompanyName = ref('')
 const form = reactive({
   id: undefined,
   companyName: '',
@@ -137,6 +144,7 @@ const form = reactive({
   status: 1,
   intro: ''
 })
+const isTeacherEditing = computed(() => userStore.roleId == 3 && !!form.id)
 
 const rules = {
   companyName: [{ required: true, message: '请输入公司名称', trigger: 'blur' }],
@@ -175,8 +183,10 @@ const openDialog = (row = null) => {
     if (row) {
       // Edit
       Object.assign(form, row)
+      originalCompanyName.value = row.companyName || ''
     } else {
       // Add
+      originalCompanyName.value = ''
       form.id = undefined
       form.companyName = ''
       form.jobName = ''
@@ -195,7 +205,11 @@ const handleSubmit = async () => {
       submitLoading.value = true
       try {
         if (form.id) {
-          await updateJob(form.id, form)
+          const submitData = {
+            ...form,
+            companyName: isTeacherEditing.value ? originalCompanyName.value : form.companyName
+          }
+          await updateJob(form.id, submitData)
           ElMessage.success('修改成功')
         } else {
           await addJob(form)

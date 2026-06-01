@@ -186,14 +186,12 @@ public class AttendanceServiceImpl implements AttendanceService {
         java.util.List<InternAttendance> list = attendanceMapper.selectList(
                 new LambdaQueryWrapper<InternAttendance>().orderByDesc(InternAttendance::getCreateTime));
 
-        if (list.isEmpty()) {
-            return;
-        }
-
         // 2. 准备关联数据
         java.util.List<Long> studentIds = list.stream().map(InternAttendance::getStudentId).distinct().toList();
-        java.util.Map<Long, com.xmy.studentwork.entity.User> userMap = userMapper.selectBatchIds(studentIds).stream()
-                .collect(java.util.stream.Collectors.toMap(com.xmy.studentwork.entity.User::getId, u -> u));
+        java.util.Map<Long, com.xmy.studentwork.entity.User> userMap = studentIds.isEmpty()
+                ? new java.util.HashMap<>()
+                : userMapper.selectBatchIds(studentIds).stream()
+                        .collect(java.util.stream.Collectors.toMap(com.xmy.studentwork.entity.User::getId, u -> u));
 
         java.util.List<Long> applyIds = list.stream().map(InternAttendance::getInternApplyId).distinct().toList();
         java.util.Map<Long, com.xmy.studentwork.entity.InternApply> applyMap = new java.util.HashMap<>();
@@ -228,7 +226,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         response.setCharacterEncoding("utf-8");
         String fileName = java.net.URLEncoder.encode("考勤记录_" + System.currentTimeMillis(), "UTF-8").replaceAll("\\+",
                 "%20");
-        response.setHeader("Content-Disposition", "attachment;filename*=" + fileName + ".xlsx");
+        response.setHeader("Content-Disposition", "attachment;filename*=utf-8''" + fileName + ".xlsx");
 
         com.alibaba.excel.EasyExcel
                 .write(response.getOutputStream(), com.xmy.studentwork.entity.excel.AttendanceExportVO.class)
